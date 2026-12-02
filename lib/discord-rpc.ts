@@ -60,6 +60,23 @@ function clearAuth() {
   }
 }
 
+function closeMessage(code: number): string {
+  switch (code) {
+    case 4000:
+      return "O Discord recusou o Client ID do app.";
+    case 4001:
+      return `O Discord recusou a origem ${location.origin}. Adicione esse domínio em RPC Origins no Developer Portal do app.`;
+    case 4002:
+      return "O RPC local está limitando as conexões. Tente de novo em instantes.";
+    case 4003:
+      return "A autorização foi revogada. Gere uma nova autorização.";
+    case 4004:
+      return "Versão de RPC inválida.";
+    default:
+      return `O RPC local fechou a conexão (código ${code}).`;
+  }
+}
+
 export class DiscordRpcClient {
   private ws: WebSocket | null = null;
   private pending = new Map<string, Pending>();
@@ -149,10 +166,16 @@ export class DiscordRpcClient {
 
       ws.onerror = () => finish(new Error("Não consegui falar com o RPC local. O Discord está aberto?"));
 
-      ws.onclose = () => {
+      ws.onclose = (event) => {
         this.ws = null;
         this.rejectAll(new Error("Conexão com o Discord encerrada."));
-        if (!this.closedByUser) this.setStatus("idle");
+        if (!settled) {
+          finish(new Error(closeMessage(event.code)));
+          return;
+        }
+        if (!this.closedByUser) {
+          this.setStatus("idle", event.reason || undefined);
+        }
       };
     });
 

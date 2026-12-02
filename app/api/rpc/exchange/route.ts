@@ -15,8 +15,8 @@ export async function POST(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as { code?: string };
   if (!body.code) return NextResponse.json({ error: "code ausente" }, { status: 400 });
 
-  const clientId = process.env.DISCORD_CLIENT_ID ?? "";
-  const clientSecret = process.env.DISCORD_CLIENT_SECRET ?? "";
+  const clientId = process.env.DISCORD_RPC_CLIENT_ID ?? process.env.DISCORD_CLIENT_ID ?? "";
+  const clientSecret = process.env.DISCORD_RPC_CLIENT_SECRET ?? process.env.DISCORD_CLIENT_SECRET ?? "";
   if (!clientId || !clientSecret) {
     return NextResponse.json(
       { error: "DISCORD_CLIENT_ID/DISCORD_CLIENT_SECRET não configurados" },
