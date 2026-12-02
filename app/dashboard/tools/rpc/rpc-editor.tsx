@@ -79,7 +79,7 @@ function snapshot(f: FormState): string {
 
 type AgentInfo = { online: boolean; lastSeen: string | null };
 
-export function RpcEditor({ appIdFromEnv }: { appIdFromEnv: string }) {
+export function RpcEditor({ appIdFromEnv, siteUrl }: { appIdFromEnv: string; siteUrl: string }) {
   const [data, setData] = useState<{ presence: Presence; agentToken: string; agent?: AgentInfo } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,6 +106,7 @@ export function RpcEditor({ appIdFromEnv }: { appIdFromEnv: string }) {
       agentToken={data.agentToken}
       agent={data.agent ?? { online: false, lastSeen: null }}
       appIdFromEnv={appIdFromEnv}
+      siteUrl={siteUrl}
     />
   );
 }
@@ -124,11 +125,13 @@ function Editor({
   agentToken,
   agent,
   appIdFromEnv,
+  siteUrl,
 }: {
   initial: Presence;
   agentToken: string;
   agent: AgentInfo;
   appIdFromEnv: string;
+  siteUrl: string;
 }) {
   const [form, setForm] = useState<FormState>({
     ...initial,
@@ -549,8 +552,15 @@ function Editor({
               </div>
               {tokenNote ? <p className="muted small" style={{ marginTop: 8 }}>{tokenNote}</p> : null}
               <div className="code" style={{ marginTop: 12, whiteSpace: "pre-wrap" }}>
-                {`$env:RPC_TOKEN="${token.slice(0, 8)}…"\nnpm run agent`}
+                {`$env:RPC_BASE="${siteUrl || "https://ada-hq.vercel.app"}"
+$env:RPC_CLIENT_ID="${appIdFromEnv}"
+$env:RPC_TOKEN="${token.slice(0, 8)}…"
+npm run agent`}
               </div>
+              <p className="muted small" style={{ marginTop: 8 }}>
+                Copie o token completo no botão acima antes de rodar. Fora do dev, o RPC_BASE precisa apontar para o
+                site publicado.
+              </p>
             </section>
           </div>
 
