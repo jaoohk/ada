@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ada — brand</title>
+<style>
+  :root { --bg: #08080b; --panel: #101016; --border: #22222c; --text: #ececf3; --muted: #8d8d9c; --ink: #2b42a8; --paper: #f3f2ea; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
+  .wrap { width: min(920px, 100% - 48px); margin: 0 auto; padding: 56px 0 72px; }
+  .eyebrow { color: var(--muted); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+  h1 { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif; font-size: 44px; letter-spacing: -.02em; margin: 10px 0 6px; font-weight: 600; }
+  h1 span { color: #7d90e8; }
+  p.lead { color: var(--muted); margin: 0 0 40px; font-size: 15px; line-height: 1.65; max-width: 62ch; }
+  .panel { border: 1px solid var(--border); background: var(--panel); border-radius: 18px; padding: 28px; margin-bottom: 18px; }
+  .row { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+  .big { width: 160px; height: 160px; border-radius: 26px; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 26px 60px rgba(0,0,0,.55); }
+  .sizes { display: flex; align-items: flex-end; gap: 22px; }
+  .sizes div { text-align: center; color: var(--muted); font-size: 11px; }
+  .sizes img { display: block; margin: 0 auto 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.12); }
+  .label { color: var(--muted); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 16px; }
+  .lock { width: 300px; background: var(--paper); border-radius: 14px; padding: 8px; }
+  .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+  .sw { width: 118px; }
+  .sw span { display: block; height: 46px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 8px; }
+  .sw small { color: var(--muted); font-size: 11px; }
+  .note { color: var(--muted); font-size: 13.5px; line-height: 1.7; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; color: #c9c9d6; }
+  .portrait { width: 100%; max-width: 340px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); display: block; }
+  .duo { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Brand sheet · v2</div>
+  <h1>Ada<span>.</span></h1>
+  <p class="lead">Retrato em clichê: duotone de tinta azul sobre papel, com dithering ordenado (Bayer 8×8) e grão de papel.
+  O rosto é Ada Lovelace (A. E. Chalon, 1840, domínio público) — o nome da marca e a origem do método de cálculo.</p>
+
+  <div class="panel">
+    <div class="label">Ícone</div>
+    <div class="row">
+      <img class="big" src="mark.png" alt="Ada" width="160" height="160" />
+      <div class="sizes">
+        <div><img src="mark.png" width="64" height="64" alt="" />64</div>
+        <div><img src="mark.png" width="40" height="40" alt="" />40</div>
+        <div><img src="mark.png" width="34" height="34" alt="" />34</div>
+        <div><img src="face.png" width="20" height="20" alt="" />favicon</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="label">Lockup</div>
+    <img class="lock" src="logo.svg" alt="Ada" width="300" />
+  </div>
+
+  <div class="panel">
+    <div class="label">Retrato</div>
+    <div class="duo">
+      <img class="portrait" src="portrait.png" alt="Ada Lovelace" />
+      <div class="note" style="max-width: 34ch">
+        Base para hero, cartão social e tela de login. O mesmo pipeline gera qualquer recorte:
+        <code>scripts/halftone.mjs</code>.
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="label">Cores</div>
+    <div class="swatches">
+      <div class="sw"><span style="background:#2b42a8"></span><small>tinta #2b42a8</small></div>
+      <div class="sw"><span style="background:#f3f2ea"></span><small>papel #f3f2ea</small></div>
+      <div class="sw"><span style="background:#1d2f7d"></span><small>texto #1d2f7d</small></div>
+      <div class="sw"><span style="background:#7d90e8"></span><small>ponto #7d90e8</small></div>
+      <div class="sw"><span style="background:#08080b"></span><small>fundo #08080b</small></div>
+    </div>
+  </div>
+
+  <p class="note">
+    Arquivos: <code>public/brand/mark.png</code> (ícone 1:1), <code>face.png</code> (favicon),
+    <code>portrait.png</code> (retrato), <code>logo.svg</code> (lockup auto-contido), <code>app/icon.png</code>.
+    Pipeline: <code>scripts/halftone.mjs</code> + <code>scripts/lockup.mjs</code>.
+  </p>
+</div>
+</body>
+</html>
+

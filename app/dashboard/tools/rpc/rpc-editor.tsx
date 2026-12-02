@@ -1,0 +1,513 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import type { Presence } from "@/lib/store";
+
+type FormState = Omit<Presence, "updatedAt">;
+type TabId = "personalizar" | "biblioteca";
+type Status = { kind: "ok" | "err" | "info"; text: string } | null;
+type CatalogGame = { id: string; name: string };
+
+const TYPE_LABEL: Record<number, string> = {
+  0: "Jogando",
+  2: "Ouvindo",
+  3: "Assistindo",
+  5: "Competindo",
+};
+
+// Padrão do "Redefinir". Espelha defaultPresence() de lib/store.ts sem importar o módulo de servidor.
+function defaultForm(appIdFromEnv: string): FormState {
+  return {
+    enabled: false,
+    applicationId: appIdFromEnv,
+    gameName: "",
+    type: 0,
+    details: "Na dashboard",
+    state: "configurando meu RPC",
+    largeImage: "",
+    largeText: "",
+    smallImage: "",
+    smallText: "",
+    buttonLabel: "",
+    buttonUrl: "",
+  };
+}
+
+// Assinatura dos campos editáveis, para saber se há alterações não salvas.
+function snapshot(f: FormState): string {
+  return JSON.stringify([
+    f.enabled,
+    f.applicationId,
+    f.gameName,
+    f.type,
+    f.details,
+    f.state,
+    f.largeImage,
+    f.largeText,
+    f.smallImage,
+    f.smallText,
+    f.buttonLabel,
+    f.buttonUrl,
+  ]);
+}
+
+type AgentInfo = { online: boolean; lastSeen: string | null };
+
+export function RpcEditor({ appIdFromEnv }: { appIdFromEnv: string }) {
+  const [data, setData] = useState<{ presence: Presence; agentToken: string; agent?: AgentInfo } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/rpc", { cache: "no-store" })
+      .then(async (res) => {
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+        if (alive) setData(body);
+      })
+      .catch((err) => alive && setError(err instanceof Error ? err.message : "falha ao carregar"));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (error) return <p className="err">Não consegui carregar a configuração: {error}</p>;
+  if (!data) return <p className="muted">Carregando configuração…</p>;
+
+  return (
+    <Editor
+      initial={data.presence}
+      agentToken={data.agentToken}
+      agent={data.agent ?? { online: false, lastSeen: null }}
+      appIdFromEnv={appIdFromEnv}
+    />
+  );
+}
+
+function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      {children}
+    </div>
+  );
+}
+
+function Editor({
+  initial,
+  agentToken,
+  agent,
+  appIdFromEnv,
+}: {
+  initial: Presence;
+  agentToken: string;
+  agent: AgentInfo;
+  appIdFromEnv: string;
+}) {
+  const [form, setForm] = useState<FormState>({
+    ...initial,
+    applicationId: initial.applicationId || appIdFromEnv,
+  });
+  const [savedSnapshot, setSavedSnapshot] = useState(() => snapshot(form));
+  const [status, setStatus] = useState<Status>(null);
+  const [saving, setSaving] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [tab, setTab] = useState<TabId>("personalizar");
+
+  // Abas controladas pelo hash (#personalizar / #biblioteca), que a sidebar também usa.
+  useEffect(() => {
+    const sync = () => setTab(window.location.hash === "#biblioteca" ? "biblioteca" : "personalizar");
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
+    setForm((prev) => ({ ...prev, [key]: value }));
+
+  const dirty = snapshot(form) !== savedSnapshot;
+
+  const artUrl = useMemo(
+    () => (/^https?:\/\//i.test(form.largeImage) ? form.largeImage : ""),
+    [form.largeImage],
+  );
+  const smallUrl = useMemo(
+    () => (/^https?:\/\//i.test(form.smallImage) ? form.smallImage : ""),
+    [form.smallImage],
+  );
+
+  function chooseTab(next: TabId) {
+    setTab(next);
+    window.history.replaceState(null, "", next === "biblioteca" ? "#biblioteca" : "#personalizar");
+  }
+
+  function reset() {
+    setForm(defaultForm(appIdFromEnv));
+    setStatus({ kind: "info", text: "Campos redefinidos para o padrão. Salve para aplicar." });
+  }
+
+  async function save() {
+    setSaving(true);
+    setStatus(null);
+    try {
+      const res = await fetch("/api/rpc", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const body = (await res.json()) as { error?: string; presence?: Presence };
+      if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+      if (body.presence) {
+        const next: FormState = { ...body.presence, applicationId: body.presence.applicationId || appIdFromEnv };
+        setForm(next);
+        setSavedSnapshot(snapshot(next));
+      }
+      setStatus({ kind: "ok", text: "Salvo. O agente aplica em até 5 segundos." });
+    } catch (err) {
+      setStatus({ kind: "err", text: err instanceof Error ? err.message : "falha ao salvar" });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="dash-head">
+        <div>
+          <h1>Rich Presence</h1>
+          <p>
+            Monte a presença aqui; um agente local aplica no seu cliente via IPC. Nenhum token do Discord passa pelo
+            navegador.
+          </p>
+        </div>
+
+        <div className="dash-actions">
+          <span className={`agent-chip${agent.online ? " is-on" : ""}`}>
+            <span className="agent-dot" aria-hidden="true" />
+            {agent.online ? "Agente online" : "Agente offline"}
+          </span>
+          <button className="btn btn-ghost" type="button" onClick={reset}>
+            Redefinir
+          </button>
+          <button
+            className="toggle"
+            type="button"
+            role="switch"
+            aria-checked={form.enabled}
+            onClick={() => set("enabled", !form.enabled)}
+          >
+            <span className="toggle-track" aria-hidden="true">
+              <span className="toggle-knob" />
+            </span>
+            {form.enabled ? "Ativado" : "Desativado"}
+          </button>
+        </div>
+      </div>
+
+      <div className="tabs" role="tablist" aria-label="Seções do Rich Presence">
+        <button
+          className="tab"
+          type="button"
+          role="tab"
+          aria-selected={tab === "personalizar"}
+          onClick={() => chooseTab("personalizar")}
+        >
+          Personalizar
+        </button>
+        <button
+          className="tab"
+          type="button"
+          role="tab"
+          aria-selected={tab === "biblioteca"}
+          onClick={() => chooseTab("biblioteca")}
+        >
+          Biblioteca de jogos
+        </button>
+      </div>
+
+      {tab === "biblioteca" ? (
+        <GameLibrary
+          onPick={(game) => {
+            setForm((prev) => ({ ...prev, applicationId: game.id, gameName: game.name }));
+            chooseTab("personalizar");
+            setStatus({ kind: "info", text: `${game.name} selecionado. Salve para aplicar.` });
+          }}
+        />
+      ) : (
+        <div className="two-col">
+          <div className="stack">
+            <section className="card panel">
+              <div className="panel-head">
+                <h2>Atividade</h2>
+                <p>O que aparece na linha de status do seu perfil.</p>
+              </div>
+              <div className="form-grid">
+                <div className="row">
+                  <Field id="rpc-type" label="Tipo">
+                    <select id="rpc-type" value={form.type} onChange={(event) => set("type", Number(event.target.value))}>
+                      {Object.entries(TYPE_LABEL).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field id="rpc-app" label="Application ID (opcional)">
+                    <input
+                      id="rpc-app"
+                      value={form.applicationId}
+                      placeholder="123456789012345678"
+                      onChange={(event) => set("applicationId", event.target.value)}
+                    />
+                  </Field>
+                </div>
+                <div className="row">
+                  <Field id="rpc-details" label="Detalhes (linha 1)">
+                    <input
+                      id="rpc-details"
+                      maxLength={128}
+                      value={form.details}
+                      placeholder="Na dashboard"
+                      onChange={(event) => set("details", event.target.value)}
+                    />
+                  </Field>
+                  <Field id="rpc-state" label="Estado (linha 2)">
+                    <input
+                      id="rpc-state"
+                      maxLength={128}
+                      value={form.state}
+                      placeholder="configurando meu RPC"
+                      onChange={(event) => set("state", event.target.value)}
+                    />
+                  </Field>
+                </div>
+              </div>
+            </section>
+
+            <section className="card panel">
+              <div className="panel-head">
+                <h2>Imagens</h2>
+                <p>Use uma URL https ou uma asset key do portal do Discord.</p>
+              </div>
+              <div className="form-grid">
+                <div className="row">
+                  <Field id="rpc-large" label="Imagem grande (URL ou asset key)">
+                    <input
+                      id="rpc-large"
+                      value={form.largeImage}
+                      placeholder="https://… ou mp:external/…"
+                      onChange={(event) => set("largeImage", event.target.value)}
+                    />
+                  </Field>
+                  <Field id="rpc-large-text" label="Texto da imagem grande">
+                    <input
+                      id="rpc-large-text"
+                      maxLength={128}
+                      value={form.largeText}
+                      onChange={(event) => set("largeText", event.target.value)}
+                    />
+                  </Field>
+                </div>
+                <div className="row">
+                  <Field id="rpc-small" label="Imagem pequena">
+                    <input
+                      id="rpc-small"
+                      value={form.smallImage}
+                      placeholder="https://…"
+                      onChange={(event) => set("smallImage", event.target.value)}
+                    />
+                  </Field>
+                  <Field id="rpc-small-text" label="Texto da imagem pequena">
+                    <input
+                      id="rpc-small-text"
+                      maxLength={128}
+                      value={form.smallText}
+                      onChange={(event) => set("smallText", event.target.value)}
+                    />
+                  </Field>
+                </div>
+              </div>
+            </section>
+
+            <section className="card panel">
+              <div className="panel-head">
+                <h2>Botão</h2>
+                <p>Até um botão com link http(s), exibido no perfil.</p>
+              </div>
+              <div className="row">
+                <Field id="rpc-btn-label" label="Botão — texto">
+                  <input
+                    id="rpc-btn-label"
+                    maxLength={32}
+                    value={form.buttonLabel}
+                    placeholder="Abrir dashboard"
+                    onChange={(event) => set("buttonLabel", event.target.value)}
+                  />
+                </Field>
+                <Field id="rpc-btn-url" label="Botão — URL">
+                  <input
+                    id="rpc-btn-url"
+                    value={form.buttonUrl}
+                    placeholder="https://seusite.com"
+                    onChange={(event) => set("buttonUrl", event.target.value)}
+                  />
+                </Field>
+              </div>
+            </section>
+
+            <div className="save-bar">
+              <div className="save-note">
+                {status ? (
+                  <span className={status.kind === "ok" ? "ok" : status.kind === "err" ? "err" : "muted"}>
+                    {status.text}
+                  </span>
+                ) : dirty ? (
+                  <span className="muted">Alterações não salvas.</span>
+                ) : (
+                  <span className="muted">Tudo salvo.</span>
+                )}
+              </div>
+              <button className="btn btn-primary" type="button" onClick={save} disabled={saving}>
+                {saving ? "Salvando…" : "Salvar presença"}
+              </button>
+            </div>
+
+            <section className="card panel">
+              <div className="panel-head">
+                <h2>Token do agente</h2>
+                <p>
+                  Cole na variável <code>RPC_TOKEN</code> e rode o companion.
+                </p>
+              </div>
+              <div className="code">{agentToken}</div>
+              <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+                <button
+                  className="btn btn-ghost"
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(agentToken);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1500);
+                  }}
+                >
+                  {copied ? "Copiado" : "Copiar"}
+                </button>
+              </div>
+              <div className="code" style={{ marginTop: 12, whiteSpace: "pre-wrap" }}>
+                {`$env:RPC_TOKEN="${agentToken.slice(0, 8)}…"\nnpm run agent`}
+              </div>
+            </section>
+          </div>
+
+          <aside className="col-side">
+            <section className="card panel">
+              <div className="panel-head">
+                <h2>Prévia do perfil</h2>
+                <p>Como a presença deve aparecer.</p>
+              </div>
+              <div className="presence" style={{ marginTop: 14 }}>
+                <div className="presence-head">{TYPE_LABEL[form.type] ?? "Jogando"}</div>
+                <div className="presence-body">
+                  <div className="presence-art">{artUrl ? <img src={artUrl} alt="" /> : "🎮"}</div>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="presence-app">
+                      {form.gameName || (form.applicationId ? `App ${form.applicationId.slice(-4)}` : "Ada")}
+                    </div>
+                    <div className="presence-line">{form.details || "—"}</div>
+                    <div className="presence-line">{form.state || "—"}</div>
+                    {smallUrl ? (
+                      <div className="presence-line" style={{ marginTop: 6, fontSize: 12 }}>
+                        {form.smallText}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+                {form.buttonLabel && form.buttonUrl ? <span className="presence-btn">{form.buttonLabel}</span> : null}
+              </div>
+              <p className="muted" style={{ marginTop: 14 }}>
+                O Discord mostra o nome do app, não o nome que você digitar. Imagens por URL dependem do app estar
+                aprovado para <code>mp:external</code>; caso contrário use uma asset key do portal.
+              </p>
+            </section>
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}
+
+function initials(name: string): string {
+  const parts = name
+    .replace(/[^\p{L}\p{N}\s]/gu, " ")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2);
+  return parts.map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
+}
+
+function GameLibrary({ onPick }: { onPick: (game: CatalogGame) => void }) {
+  const [query, setQuery] = useState("");
+  const [games, setGames] = useState<CatalogGame[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    const timer = setTimeout(() => {
+      setLoading(true);
+      fetch(`/api/games?q=${encodeURIComponent(query)}`, { cache: "no-store" })
+        .then((res) => res.json())
+        .then((body: { games?: CatalogGame[]; total?: number }) => {
+          if (!alive) return;
+          setGames(body.games ?? []);
+          setTotal(body.total ?? 0);
+        })
+        .catch(() => alive && setGames([]))
+        .finally(() => alive && setLoading(false));
+    }, 220);
+
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [query]);
+
+  return (
+    <section className="stack">
+      <div className="card panel">
+        <div className="panel-head">
+          <h2>Biblioteca de jogos</h2>
+          <p>Escolha um jogo do catálogo do Discord para usar como atividade.</p>
+        </div>
+
+        <input
+          className="search-input"
+          type="search"
+          placeholder="Nome do jogo…"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          aria-label="Buscar jogo no catálogo"
+        />
+
+        <p className="muted small">
+          {loading ? "Carregando catálogo…" : `${total} jogos encontrados`}
+        </p>
+
+        <div className="game-grid">
+          {(games ?? []).map((game) => (
+            <button key={game.id} type="button" className="game-item" onClick={() => onPick(game)}>
+              <span className="game-badge" aria-hidden="true">
+                {initials(game.name)}
+              </span>
+              <span className="game-name">{game.name}</span>
+            </button>
+          ))}
+        </div>
+
+        {!loading && games?.length === 0 ? (
+          <p className="muted">Nenhum jogo com esse nome. Tente outra busca.</p>
+        ) : null}
+      </div>
+    </section>
+  );
+}

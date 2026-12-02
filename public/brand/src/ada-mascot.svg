@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+  <rect width="800" height="1000" fill="#f4f3ec"/>
+
+  <!-- ombros / busto -->
+  <path d="M80 1000 C 100 830 225 705 350 685 L450 685 C 575 705 700 830 720 1000 Z" fill="#15161c"/>
+  <!-- gola -->
+  <path d="M350 685 L400 760 L450 685 L430 675 L400 715 L370 675 Z" fill="#c3c5cb"/>
+
+  <!-- cabelo: base (bob assimétrico) -->
+  <path d="M400 130 C 265 130 215 235 215 365 L215 655 C 215 700 245 720 282 708 L300 560 L500 560 L518 708 C 555 720 585 700 585 655 L585 365 C 585 235 535 130 400 130 Z" fill="#15161c"/>
+
+  <!-- pescoço -->
+  <path d="M355 545 L445 545 L450 700 L350 700 Z" fill="#bfc1c8"/>
+
+  <!-- rosto -->
+  <ellipse cx="400" cy="425" rx="146" ry="186" fill="#d7d8dc"/>
+
+  <!-- orelhas -->
+  <ellipse cx="256" cy="435" rx="22" ry="34" fill="#cfd1d6"/>
+  <ellipse cx="544" cy="435" rx="22" ry="34" fill="#cfd1d6"/>
+
+  <!-- franja / topo do cabelo -->
+  <path d="M252 340 C 265 195 345 145 430 162 C 505 177 548 232 558 315 C 500 268 442 252 392 272 C 342 292 300 325 252 340 Z" fill="#15161c"/>
+  <!-- mecha prateada -->
+  <path d="M430 162 C 478 175 517 207 540 252 L508 288 C 482 238 452 212 414 200 Z" fill="#c9ccd3"/>
+
+  <!-- sobrancelhas -->
+  <path d="M310 375 Q 345 360 380 375" fill="none" stroke="#15161c" stroke-width="9" stroke-linecap="round"/>
+  <path d="M420 375 Q 455 360 490 375" fill="none" stroke="#15161c" stroke-width="9" stroke-linecap="round"/>
+
+  <!-- olhos -->
+  <circle cx="345" cy="432" r="9" fill="#15161c"/>
+  <circle cx="455" cy="432" r="9" fill="#15161c"/>
+
+  <!-- nariz e boca -->
+  <path d="M400 448 L392 492 L405 497" fill="none" stroke="#15161c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M372 528 Q 400 548 428 528" fill="none" stroke="#15161c" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- óculos redondos -->
+  <circle cx="345" cy="432" r="46" fill="none" stroke="#15161c" stroke-width="10"/>
+  <circle cx="455" cy="432" r="46" fill="none" stroke="#15161c" stroke-width="10"/>
+  <path d="M391 432 L409 432" fill="none" stroke="#15161c" stroke-width="10"/>
+
+  <!-- headset -->
+  <path d="M210 430 C 210 205 590 205 590 430" fill="none" stroke="#15161c" stroke-width="24" stroke-linecap="round"/>
+  <rect x="186" y="395" width="48" height="100" rx="20" fill="#15161c"/>
+  <rect x="566" y="395" width="48" height="100" rx="20" fill="#15161c"/>
+  <path d="M198 490 Q 245 560 352 545" fill="none" stroke="#15161c" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="352" cy="545" r="13" fill="#15161c"/>
+</svg>
