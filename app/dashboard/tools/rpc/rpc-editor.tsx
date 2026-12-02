@@ -467,6 +467,7 @@ function GameLibrary({ onPick }: { onPick: (game: CatalogGame) => void }) {
   const [query, setQuery] = useState("");
   const [games, setGames] = useState<CatalogGame[] | null>(null);
   const [total, setTotal] = useState(0);
+  const [mode, setMode] = useState<"popular" | "search">("popular");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -475,10 +476,11 @@ function GameLibrary({ onPick }: { onPick: (game: CatalogGame) => void }) {
       setLoading(true);
       fetch(`/api/games?q=${encodeURIComponent(query)}`, { cache: "no-store" })
         .then((res) => res.json())
-        .then((body: { games?: CatalogGame[]; total?: number }) => {
+        .then((body: { games?: CatalogGame[]; total?: number; mode?: "popular" | "search" }) => {
           if (!alive) return;
           setGames(body.games ?? []);
           setTotal(body.total ?? 0);
+          setMode(body.mode ?? (query ? "search" : "popular"));
         })
         .catch(() => alive && setGames([]))
         .finally(() => alive && setLoading(false));
@@ -508,7 +510,11 @@ function GameLibrary({ onPick }: { onPick: (game: CatalogGame) => void }) {
         />
 
         <p className="muted small">
-          {loading ? "Carregando catálogo…" : `${total} jogos encontrados`}
+          {loading
+            ? "Carregando catálogo…"
+            : mode === "popular"
+              ? `${total} jogos em destaque`
+              : `${total} jogos encontrados`}
         </p>
 
         <div className="game-grid">

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { POPULAR_GAMES } from "@/lib/game-popular";
 
 export type CatalogGame = { id: string; name: string; icon: string };
 
@@ -12,7 +13,7 @@ type RawGame = {
 const TTL = 6 * 60 * 60 * 1000;
 let cache: { at: number; games: CatalogGame[] } | null = null;
 
-/** Ícone oficial do jogo no CDN do Discord. `icon_hash` é o preferido; o cover serve de reserva. */
+/** Icone oficial do jogo no CDN do Discord. `icon_hash` e o preferido; o cover serve de reserva. */
 function gameIcon(id: string, iconHash?: string | null, coverHash?: string | null): string {
   const hash = iconHash || coverHash;
   if (!id || !hash) return "";
@@ -47,13 +48,51 @@ async function catalogue(): Promise<CatalogGame[]> {
   }
 }
 
+/** Recorte de populares na ordem curada, so jogos que existem no catalogo e tem imagem. */
+function popularGames(all: CatalogGame[]): CatalogGame[] {
+  const byName = new Map(all.map((game) => [game.name.toLowerCase(), game]));
+  const seen = new Set<string>();
+  const out: CatalogGame[] = [];
+
+  for (const name of POPULAR_GAMES) {
+    const game = byName.get(name.toLowerCase());
+    if (!game || !game.icon || seen.has(game.id)) continue;
+    seen.add(game.id);
+    out.push(game);
+  }
+
+  return out;
+}
+
 export async function GET(req: NextRequest) {
   const q = (req.nextUrl.searchParams.get("q") ?? "").trim().toLowerCase();
   const all = await catalogue();
-  const filtered = q ? all.filter((game) => game.name.toLowerCase().includes(q)) : all;
+
+  if (!q) {
+    const popular = popularGames(all);
+    return NextResponse.json(
+      { total: popular.length, games: popular, mode: "popular" },
+      { headers: { "cache-control": "public, max-age=1800" } },
+    );
+  }
+
+  const filtered = all.filter((game) => game.name.toLowerCase().includes(q));
+  const rank = new Map(POPULAR_GAMES.map((name, index) => [name.toLowerCase(), index]));
+  filtered.sort((a, b) => {
+    const aRank = rank.get(a.name.toLowerCase());
+    const bRank = rank.get(b.name.toLowerCase());
+    if (aRank !== undefined || bRank !== undefined) {
+      if (aRank === undefined) return 1;
+      if (bRank === undefined) return -1;
+      return aRank - bRank;
+    }
+    const aStarts = a.name.toLowerCase().startsWith(q) ? 0 : 1;
+    const bStarts = b.name.toLowerCase().startsWith(q) ? 0 : 1;
+    return aStarts - bStarts || a.name.localeCompare(b.name);
+  });
 
   return NextResponse.json(
-    { total: filtered.length, games: filtered.slice(0, 48) },
+    { total: filtered.length, games: filtered.slice(0, 48), mode: "search" },
     { headers: { "cache-control": "public, max-age=1800" } },
   );
 }
