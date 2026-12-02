@@ -113,6 +113,10 @@ function Editor({
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [tab, setTab] = useState<TabId>("personalizar");
+  const [token, setToken] = useState(agentToken);
+  const [revealed, setRevealed] = useState(false);
+  const [tokenBusy, setTokenBusy] = useState(false);
+  const [tokenNote, setTokenNote] = useState<string | null>(null);
 
   // Abas controladas pelo hash (#personalizar / #biblioteca), que a sidebar também usa.
   useEffect(() => {
@@ -225,7 +229,8 @@ function Editor({
         </button>
       </div>
 
-      {tab === "biblioteca" ? (
+      <div key={tab} className="tab-panel">
+        {tab === "biblioteca" ? (
         <GameLibrary
           onPick={(game) => {
             setForm((prev) => ({ ...prev, applicationId: game.id, gameName: game.name }));
@@ -376,25 +381,56 @@ function Editor({
               <div className="panel-head">
                 <h2>Token do agente</h2>
                 <p>
-                  Cole na variável <code>RPC_TOKEN</code> e rode o companion.
+                  Cole na variável <code>RPC_TOKEN</code> e rode o companion. O token vale só para a sua conta e
+                  pode ser trocado a qualquer momento.
                 </p>
               </div>
-              <div className="code">{agentToken}</div>
-              <div style={{ display: "flex", gap: 10, marginTop: 10 }}>
+              <div className="code token-code">{revealed ? token : `${token.slice(0, 4)}${"•".repeat(16)}${token.slice(-4)}`}</div>
+              <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
+                <button className="btn btn-ghost" type="button" onClick={() => setRevealed((value) => !value)}>
+                  {revealed ? "Ocultar" : "Mostrar"}
+                </button>
                 <button
                   className="btn btn-ghost"
                   type="button"
                   onClick={async () => {
-                    await navigator.clipboard.writeText(agentToken);
+                    await navigator.clipboard.writeText(token);
                     setCopied(true);
                     setTimeout(() => setCopied(false), 1500);
                   }}
                 >
                   {copied ? "Copiado" : "Copiar"}
                 </button>
+                <button
+                  className="btn btn-ghost"
+                  type="button"
+                  disabled={tokenBusy}
+                  onClick={async () => {
+                    if (!window.confirm("Gerar um novo token? O agente atual para de funcionar até você atualizar o RPC_TOKEN.")) {
+                      return;
+                    }
+                    setTokenBusy(true);
+                    setTokenNote(null);
+                    try {
+                      const res = await fetch("/api/rpc/token", { method: "POST" });
+                      const body = (await res.json()) as { agentToken?: string; error?: string };
+                      if (!res.ok || !body.agentToken) throw new Error(body.error ?? `HTTP ${res.status}`);
+                      setToken(body.agentToken);
+                      setRevealed(true);
+                      setTokenNote("Token trocado. Atualize o RPC_TOKEN e reinicie o companion.");
+                    } catch (err) {
+                      setTokenNote(err instanceof Error ? err.message : "falha ao trocar o token");
+                    } finally {
+                      setTokenBusy(false);
+                    }
+                  }}
+                >
+                  {tokenBusy ? "Trocando…" : "Gerar novo"}
+                </button>
               </div>
+              {tokenNote ? <p className="muted small" style={{ marginTop: 8 }}>{tokenNote}</p> : null}
               <div className="code" style={{ marginTop: 12, whiteSpace: "pre-wrap" }}>
-                {`$env:RPC_TOKEN="${agentToken.slice(0, 8)}…"\nnpm run agent`}
+                {`$env:RPC_TOKEN="${token.slice(0, 8)}…"\nnpm run agent`}
               </div>
             </section>
           </div>
@@ -432,6 +468,7 @@ function Editor({
           </aside>
         </div>
       )}
+      </div>
     </>
   );
 }

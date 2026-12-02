@@ -81,6 +81,11 @@ async function pgSet(key: string, value: unknown): Promise<void> {
     on conflict (key) do update set value = excluded.value, updated_at = now()`;
 }
 
+async function pgDel(key: string): Promise<void> {
+  await ensureSchema();
+  await pgSql()`delete from app_kv where key = ${key}`;
+}
+
 /* ---------------- backend de arquivo (dev) ---------------- */
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -111,6 +116,17 @@ async function fileSet(key: string, value: unknown): Promise<void> {
   return run;
 }
 
+async function fileDel(key: string): Promise<void> {
+  const run = writeQueue.then(async () => {
+    const db = await fileLoad();
+    delete db[key];
+    await mkdir(path.dirname(DB_FILE), { recursive: true });
+    await writeFile(DB_FILE, JSON.stringify(db, null, 2), "utf8");
+  });
+  writeQueue = run.catch(() => {});
+  return run;
+}
+
 /* ---------------- API pública ---------------- */
 
 const useDatabase = () => Boolean(process.env.DATABASE_URL);
@@ -124,6 +140,11 @@ export async function kvGet<T>(key: string): Promise<T | null> {
 export async function kvSet(key: string, value: unknown): Promise<void> {
   if (useDatabase()) return pgSet(key, value);
   return fileSet(key, value);
+}
+
+export async function kvDel(key: string): Promise<void> {
+  if (useDatabase()) return pgDel(key);
+  return fileDel(key);
 }
 
 export async function getUser(id: string): Promise<UserRow | null> {
@@ -162,6 +183,16 @@ export async function savePresence(userId: string, presence: Presence): Promise<
 export async function agentTokenFor(userId: string): Promise<string> {
   const index = await kvGet<{ token: string }>(`agent-index:${userId}`);
   if (index?.token) return index.token;
+
+  const token = randomBytes(24).toString("base64url");
+  await Promise.all([kvSet(`agent-index:${userId}`, { token }), kvSet(`agent:${token}`, { uid: userId })]);
+  return token;
+}
+
+/** Invalida o token atual e gera outro. O agente antigo para de funcionar. */
+export async function rotateAgentToken(userId: string): Promise<string> {
+  const index = await kvGet<{ token: string }>(`agent-index:${userId}`);
+  if (index?.token) await kvDel(`agent:${index.token}`);
 
   const token = randomBytes(24).toString("base64url");
   await Promise.all([kvSet(`agent-index:${userId}`, { token }), kvSet(`agent:${token}`, { uid: userId })]);

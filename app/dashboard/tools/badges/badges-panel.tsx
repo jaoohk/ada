@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { GAME_TIERS, TIME_TIERS, nextTier, progressTo, tierFor, type BadgeTier } from "@/lib/badges";
+import { BadgeIcon } from "@/components/badge-icon";
 
 type Stats = { hours: number; games: number; updatedAt: string };
 type Job = {
@@ -102,6 +103,7 @@ export function BadgesPanel() {
         </button>
       </div>
 
+      <div key={tab} className="tab-panel">
       <section className="card panel metric-card">
         <div className="panel-head">
           <h2>{tab === "hours" ? "Tempo jogado" : "Jogos distintos"}</h2>
@@ -110,7 +112,7 @@ export function BadgesPanel() {
 
         <div className="metric-row">
           <span className={`badge-orb${current ? "" : " is-empty"}`} aria-hidden="true">
-            ◕
+            <BadgeIcon kind={tab === "hours" ? "time" : "variety"} size={22} />
           </span>
           <div>
             <div className="metric-tier">{current?.label ?? "Sem badge ainda"}</div>
@@ -139,7 +141,7 @@ export function BadgesPanel() {
               return (
                 <div key={tier.key} className={`badge-tile${reached ? " is-reached" : ""}`}>
                   <span className="badge-icon" style={{ color: tier.color }} aria-hidden="true">
-                    ◕
+                    <BadgeIcon kind={tab === "hours" ? "time" : "variety"} size={18} />
                   </span>
                   <div>
                     <div className="badge-label">{tier.label}</div>
@@ -223,6 +225,7 @@ export function BadgesPanel() {
             </section>
           )}
         </div>
+      </div>
       </div>
     </>
   );

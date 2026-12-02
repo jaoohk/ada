@@ -87,11 +87,7 @@ export function AccountsPanel() {
         <div className="account-list">
           {(accounts ?? []).map((account) => (
             <div key={account.id} className={`account-row${account.selected ? " is-selected" : ""}`}>
-              {account.avatar ? (
-                <img className="avatar" src={account.avatar} alt="" width={36} height={36} />
-              ) : (
-                <span className="avatar user-initial">{(account.username[0] ?? "?").toUpperCase()}</span>
-              )}
+              <AccountAvatar account={account} />
 
               <div className="account-id">
                 <span className="account-name">{account.globalName ?? account.username}</span>
@@ -105,7 +101,13 @@ export function AccountsPanel() {
                   onClick={() => void select(account.id)}
                   disabled={busy === account.id || account.selected}
                 >
-                  {account.selected ? "✓ Selecionada" : "Selecionar"}
+                  {account.selected ? (
+                    <>
+                      <CheckIcon /> Selecionada
+                    </>
+                  ) : (
+                    "Selecionar"
+                  )}
                 </button>
                 <button
                   className="icon-btn"
@@ -115,7 +117,7 @@ export function AccountsPanel() {
                   onClick={() => void remove(account.id)}
                   disabled={busy === account.id}
                 >
-                  ⌫
+                  <TrashIcon />
                 </button>
               </div>
             </div>
@@ -125,5 +127,41 @@ export function AccountsPanel() {
         {note ? <p className="muted small" style={{ marginTop: 12 }}>{note}</p> : null}
       </section>
     </>
+  );
+}
+
+function AccountAvatar({ account }: { account: Account }) {
+  const [failed, setFailed] = useState(false);
+  const initial = (account.username[0] ?? "?").toUpperCase();
+
+  if (account.avatar && !failed) {
+    return (
+      <img
+        className="avatar"
+        src={account.avatar}
+        alt=""
+        width={36}
+        height={36}
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+
+  return <span className="avatar user-initial">{initial}</span>;
+}
+
+function CheckIcon() {
+  return (
+    <svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" />
+    </svg>
   );
 }
