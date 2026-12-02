@@ -1,12 +1,38 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Presence } from "@/lib/store";
+import { DiscordRpcClient, type RpcActivity, type RpcStatus } from "@/lib/discord-rpc";
 
 type FormState = Omit<Presence, "updatedAt">;
 type TabId = "personalizar" | "biblioteca";
 type Status = { kind: "ok" | "err" | "info"; text: string } | null;
 type CatalogGame = { id: string; name: string; icon?: string };
+
+const RPC_LABEL: Record<RpcStatus, string> = {
+  idle: "desconectado",
+  connecting: "conectando",
+  authorizing: "autorizando",
+  ready: "conectado",
+  error: "erro",
+};
+
+function toActivity(presence: FormState): RpcActivity {
+  const assets: NonNullable<RpcActivity["assets"]> = {};
+  if (presence.largeImage) assets.large_image = presence.largeImage;
+  if (presence.largeText) assets.large_text = presence.largeText;
+  if (presence.smallImage) assets.small_image = presence.smallImage;
+  if (presence.smallText) assets.small_text = presence.smallText;
+
+  const activity: RpcActivity = { timestamps: { start: Date.now() } };
+  if (presence.details) activity.details = presence.details;
+  if (presence.state) activity.state = presence.state;
+  if (Object.keys(assets).length > 0) activity.assets = assets;
+  if (presence.buttonLabel && presence.buttonUrl) {
+    activity.buttons = [{ label: presence.buttonLabel, url: presence.buttonUrl }];
+  }
+  return activity;
+}
 
 const TYPE_LABEL: Record<number, string> = {
   0: "Jogando",
@@ -117,6 +143,9 @@ function Editor({
   const [revealed, setRevealed] = useState(false);
   const [tokenBusy, setTokenBusy] = useState(false);
   const [tokenNote, setTokenNote] = useState<string | null>(null);
+  const rpc = useRef<DiscordRpcClient | null>(null);
+  const [rpcStatus, setRpcStatus] = useState<RpcStatus>("idle");
+  const [rpcNote, setRpcNote] = useState<string | null>(null);
 
   // Abas controladas pelo hash (#personalizar / #biblioteca), que a sidebar também usa.
   useEffect(() => {
@@ -125,6 +154,8 @@ function Editor({
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
+
+  useEffect(() => () => rpc.current?.close(), []);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -150,6 +181,49 @@ function Editor({
     setStatus({ kind: "info", text: "Campos redefinidos para o padrão. Salve para aplicar." });
   }
 
+  async function publishRpc(presence: FormState) {
+    const client = rpc.current;
+    if (!client) return;
+    try {
+      await client.setActivity(presence.enabled ? toActivity(presence) : null);
+      setRpcNote(presence.enabled ? "Presença publicada no Discord." : "Atividade limpa no Discord.");
+    } catch (err) {
+      setRpcNote(err instanceof Error ? err.message : "falha ao publicar");
+    }
+  }
+
+  async function connectRpc() {
+    setRpcNote(null);
+    if (!appIdFromEnv) {
+      setRpcNote("DISCORD_CLIENT_ID não configurado no servidor.");
+      return;
+    }
+
+    const client = new DiscordRpcClient(appIdFromEnv, (status, detail) => {
+      setRpcStatus(status);
+      if (detail) setRpcNote(detail);
+    });
+    rpc.current?.close();
+    rpc.current = client;
+
+    try {
+      await client.connect();
+      setRpcNote("Conectado. A presença é publicada automaticamente.");
+      await client.setActivity(form.enabled ? toActivity(form) : null);
+    } catch (err) {
+      setRpcNote(err instanceof Error ? err.message : "falha ao conectar");
+      client.close();
+      rpc.current = null;
+    }
+  }
+
+  function disconnectRpc() {
+    rpc.current?.close();
+    rpc.current = null;
+    setRpcStatus("idle");
+    setRpcNote("Desconectado do Discord local.");
+  }
+
   async function save() {
     setSaving(true);
     setStatus(null);
@@ -167,6 +241,7 @@ function Editor({
         setSavedSnapshot(snapshot(next));
       }
       setStatus({ kind: "ok", text: "Salvo. O agente aplica em até 5 segundos." });
+      if (body.presence && rpc.current) void publishRpc(body.presence);
     } catch (err) {
       setStatus({ kind: "err", text: err instanceof Error ? err.message : "falha ao salvar" });
     } finally {
@@ -378,11 +453,55 @@ function Editor({
             </div>
 
             <section className="card panel">
+              <div className="panel-head panel-head-row">
+                <div>
+                  <h2>Discord local</h2>
+                  <p>Publica a atividade direto no cliente desktop, sem instalar nada.</p>
+                </div>
+                <span className={`agent-chip${rpcStatus === "ready" ? " is-on" : ""}`}>
+                  <span className="agent-dot" />
+                  {RPC_LABEL[rpcStatus]}
+                </span>
+              </div>
+              <p className="muted small">
+                O Discord precisa estar aberto. Na primeira conexão ele pede autorização para publicar a atividade
+                no seu perfil.
+              </p>
+              <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
+                <button
+                  className="btn btn-primary"
+                  type="button"
+                  onClick={() => void connectRpc()}
+                  disabled={rpcStatus === "ready" || rpcStatus === "connecting" || rpcStatus === "authorizing"}
+                >
+                  {rpcStatus === "connecting"
+                    ? "Conectando…"
+                    : rpcStatus === "authorizing"
+                      ? "Aguardando autorização…"
+                      : rpcStatus === "ready"
+                        ? "Conectado"
+                        : "Conectar ao Discord"}
+                </button>
+                {rpcStatus === "ready" ? (
+                  <>
+                    <button className="btn btn-ghost" type="button" onClick={() => void publishRpc(form)}>
+                      Publicar agora
+                    </button>
+                    <button className="btn btn-ghost" type="button" onClick={disconnectRpc}>
+                      Desconectar
+                    </button>
+                  </>
+                ) : null}
+              </div>
+              {rpcNote ? <p className="muted small" style={{ marginTop: 8 }}>{rpcNote}</p> : null}
+            </section>
+
+            <section className="card panel">
               <div className="panel-head">
                 <h2>Token do agente</h2>
                 <p>
-                  Cole na variável <code>RPC_TOKEN</code> e rode o companion. O token vale só para a sua conta e
-                  pode ser trocado a qualquer momento.
+                  Usado pelo companion para os jobs de badges e como fallback de presença. O token vale só para a
+                  sua conta e pode ser trocado a qualquer momento.
                 </p>
               </div>
               <div className="code token-code">{revealed ? token : `${token.slice(0, 4)}${"•".repeat(16)}${token.slice(-4)}`}</div>
