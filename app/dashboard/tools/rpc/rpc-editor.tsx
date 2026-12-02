@@ -6,7 +6,7 @@ import type { Presence } from "@/lib/store";
 type FormState = Omit<Presence, "updatedAt">;
 type TabId = "personalizar" | "biblioteca";
 type Status = { kind: "ok" | "err" | "info"; text: string } | null;
-type CatalogGame = { id: string; name: string };
+type CatalogGame = { id: string; name: string; icon?: string };
 
 const TYPE_LABEL: Record<number, string> = {
   0: "Jogando",
@@ -445,6 +445,24 @@ function initials(name: string): string {
   return parts.map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
 }
 
+function GameBadge({ game }: { game: CatalogGame }) {
+  const [failed, setFailed] = useState(false);
+
+  if (game.icon && !failed) {
+    return (
+      <span className="game-badge game-badge--image" aria-hidden="true">
+        <img src={game.icon} alt="" width={30} height={30} loading="lazy" onError={() => setFailed(true)} />
+      </span>
+    );
+  }
+
+  return (
+    <span className="game-badge" aria-hidden="true">
+      {initials(game.name)}
+    </span>
+  );
+}
+
 function GameLibrary({ onPick }: { onPick: (game: CatalogGame) => void }) {
   const [query, setQuery] = useState("");
   const [games, setGames] = useState<CatalogGame[] | null>(null);
@@ -496,9 +514,7 @@ function GameLibrary({ onPick }: { onPick: (game: CatalogGame) => void }) {
         <div className="game-grid">
           {(games ?? []).map((game) => (
             <button key={game.id} type="button" className="game-item" onClick={() => onPick(game)}>
-              <span className="game-badge" aria-hidden="true">
-                {initials(game.name)}
-              </span>
+              <GameBadge game={game} />
               <span className="game-name">{game.name}</span>
             </button>
           ))}

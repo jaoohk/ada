@@ -1457,6 +1457,19 @@ select:focus {
   letter-spacing: 0.04em;
 }
 
+.game-badge--image {
+  padding: 0;
+  overflow: hidden;
+  background: var(--bg-soft);
+}
+
+.game-badge--image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .game-name {
   min-width: 0;
   overflow: hidden;
