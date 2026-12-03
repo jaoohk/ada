@@ -1,5 +1,3 @@
-import "server-only";
-
 type Bucket = { count: number; resetAt: number };
 
 const buckets = new Map<string, Bucket>();
@@ -18,4 +16,16 @@ export function rateLimit(key: string, limit: number, windowMs: number): boolean
 
   bucket.count += 1;
   return true;
+}
+
+/** IP do cliente atrás da Vercel/Cloudflare; "local" quando não há header. */
+export function clientIp(req: Request): string {
+  const headers = req.headers;
+  const forwarded = headers.get("x-forwarded-for");
+  return (
+    forwarded?.split(",")[0]?.trim() ||
+    headers.get("x-real-ip") ||
+    headers.get("cf-connecting-ip") ||
+    "local"
+  );
 }

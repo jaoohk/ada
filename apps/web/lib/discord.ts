@@ -115,12 +115,57 @@ export function avatarUrl(user: { id: string; avatar: string | null }, size = 12
   return `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${ext}?size=${size}`;
 }
 
-export function botInviteUrl(): string {
+/**
+ * Permissões mínimas do bot (sem Administrator).
+ * ViewChannel, SendMessages, EmbedLinks, AttachFiles, ReadMessageHistory,
+ * ManageChannels, ManageRoles, ManageMessages, KickMembers, BanMembers,
+ * ModerateMembers, ViewAuditLog.
+ */
+export const BOT_PERMISSIONS: readonly bigint[] = [
+  1024n, // ViewChannel
+  2048n, // SendMessages
+  16384n, // EmbedLinks
+  32768n, // AttachFiles
+  65536n, // ReadMessageHistory
+  16n, // ManageChannels
+  268435456n, // ManageRoles
+  8192n, // ManageMessages
+  2n, // KickMembers
+  4n, // BanMembers
+  1099511627776n, // ModerateMembers
+  128n, // ViewAuditLog
+];
+
+export function permissionsValue(permissions: readonly bigint[] = BOT_PERMISSIONS): string {
+  return permissions.reduce((acc, bit) => acc | bit, 0n).toString();
+}
+
+export function buildInviteUrl(guildId?: string): string {
   const clientId = process.env.DISCORD_CLIENT_ID ?? "";
   const params = new URLSearchParams({
     client_id: clientId,
     scope: "bot applications.commands",
-    permissions: "8",
+    permissions: permissionsValue(),
   });
+  if (guildId) {
+    params.set("guild_id", guildId);
+    params.set("disable_guild_select", "true");
+  }
   return `https://discord.com/oauth2/authorize?${params.toString()}`;
+}
+
+/** ADMINISTRATOR (0x8) ou MANAGE_GUILD (0x20), como string de permissões do Discord. */
+export function canManageGuild(permissions: string | null | undefined, owner = false): boolean {
+  if (owner) return true;
+  if (!permissions) return false;
+  try {
+    const value = BigInt(permissions);
+    return (value & 0x8n) !== 0n || (value & 0x20n) !== 0n;
+  } catch {
+    return false;
+  }
+}
+
+export function botInviteUrl(): string {
+  return buildInviteUrl();
 }

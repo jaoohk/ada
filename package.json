@@ -1,24 +1,19 @@
 {
-  "name": "bya-clone",
+  "name": "ada",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "agent": "node companion/rpc-agent.mjs"
-  },
-  "dependencies": {
-    "@neondatabase/serverless": "^1.2.2",
-    "next": "^16.5.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
-  },
-  "devDependencies": {
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "sharp": "^0.35.6",
-    "typescript": "^5"
+    "dev": "npm run dev -w web",
+    "build": "npm run build -w web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "db:generate": "npm run generate -w @ada/db",
+    "db:push": "npm run push -w @ada/db",
+    "bot": "npm run dev -w bot",
+    "agent": "npm start -w agent"
   }
 }

@@ -9,8 +9,9 @@ type IconName = React.ComponentProps<typeof Icon>["name"];
 
 const MAIN: { href: string; label: string; icon: IconName }[] = [
   { href: "/dashboard", label: "Visão geral", icon: "chart" },
+  { href: "/dashboard/servers", label: "Servidor", icon: "server" },
   { href: "/dashboard/tools/rpc", label: "Rich Presence", icon: "presence" },
-  { href: "/dashboard/tools/platform", label: "Plataforma", icon: "server" },
+  { href: "/dashboard/tools/platform", label: "Plataforma", icon: "monitor" },
   { href: "/dashboard/tools/badges", label: "Badges", icon: "badge" },
 ];
 

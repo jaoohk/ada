@@ -6,8 +6,6 @@
 .vercel
 next-env.d.ts
 *.tsbuildinfo
-
-presence-service/sdk/
-presence-service/build/
-presence-service/httplib.h
-presence-service/json.hpp
+apps/*/.next
+apps/*/node_modules
+packages/*/node_modules
