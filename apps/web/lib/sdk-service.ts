@@ -2,6 +2,7 @@ import type { Presence } from "./store";
 
 export type SdkActivity = {
   name: string;
+  type?: number;
   details?: string;
   state?: string;
   largeImage?: string;
@@ -21,6 +22,7 @@ export function activityFromPresence(presence: Presence): SdkActivity {
   const startMs = rawStart ? Date.parse(rawStart) : NaN;
   const activity: SdkActivity = {
     name: presence.gameName || "Ada",
+    type: presence.type ?? 0,
     start: Math.floor((Number.isFinite(startMs) ? startMs : Date.now()) / 1000),
   };
   if (presence.details) activity.details = presence.details;

@@ -24,7 +24,7 @@ function toActivity(presence: FormState): RpcActivity {
   if (presence.smallImage) assets.small_image = presence.smallImage;
   if (presence.smallText) assets.small_text = presence.smallText;
 
-  const activity: RpcActivity = { timestamps: { start: Date.now() } };
+  const activity: RpcActivity = { type: presence.type ?? 0, timestamps: { start: Date.now() } };
   if (presence.details) activity.details = presence.details;
   if (presence.state) activity.state = presence.state;
   if (Object.keys(assets).length > 0) activity.assets = assets;

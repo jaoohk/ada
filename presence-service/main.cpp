@@ -43,6 +43,7 @@ struct ActivitySpec {
   std::string buttonLabel;
   std::string buttonUrl;
   int64_t start = 0;
+  int type = 0;
 };
 
 struct Command {
@@ -113,6 +114,9 @@ ActivitySpec parseActivity(const json& body) {
   if (body.contains("start") && body["start"].is_number()) {
     spec.start = body["start"].get<int64_t>();
   }
+  if (body.contains("type") && body["type"].is_number_integer()) {
+    spec.type = body["type"].get<int>();
+  }
   return spec;
 }
 
@@ -128,7 +132,20 @@ void applyPresenceLocked(const std::string& uid) {
   }
   std::cout << "[presence] " << spec.name << " | large=" << spec.largeImage << std::endl;
   discordpp::Activity activity;
-  activity.SetType(discordpp::ActivityTypes::Playing);
+  switch (spec.type) {
+    case 2:
+      activity.SetType(discordpp::ActivityTypes::Listening);
+      break;
+    case 3:
+      activity.SetType(discordpp::ActivityTypes::Watching);
+      break;
+    case 5:
+      activity.SetType(discordpp::ActivityTypes::Competing);
+      break;
+    default:
+      activity.SetType(discordpp::ActivityTypes::Playing);
+      break;
+  }
   if (!spec.name.empty()) activity.SetName(spec.name);
   if (!spec.details.empty()) activity.SetDetails(spec.details);
   if (!spec.state.empty()) activity.SetState(spec.state);

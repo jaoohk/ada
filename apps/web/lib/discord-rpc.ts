@@ -9,6 +9,7 @@
 export type RpcStatus = "idle" | "connecting" | "authorizing" | "ready" | "error";
 
 export type RpcActivity = {
+  type?: number;
   details?: string;
   state?: string;
   timestamps?: { start?: number };
