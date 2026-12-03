@@ -20,10 +20,17 @@ export function sdkServiceConfigured(): boolean {
 export function activityFromPresence(presence: Presence): SdkActivity {
   const rawStart = presence.startedAt || presence.updatedAt;
   const startMs = rawStart ? Date.parse(rawStart) : NaN;
+  const start = Math.floor((Number.isFinite(startMs) ? startMs : Date.now()) / 1000);
+
+  // Status personalizado (tipo 4): só o texto, do jeito que a pessoa escreveu.
+  if (presence.type === 4) {
+    return { name: "Custom Status", type: 4, state: presence.customText || " ", start };
+  }
+
   const activity: SdkActivity = {
     name: presence.gameName || "Ada",
     type: presence.type ?? 0,
-    start: Math.floor((Number.isFinite(startMs) ? startMs : Date.now()) / 1000),
+    start,
   };
   if (presence.details) activity.details = presence.details;
   if (presence.state) activity.state = presence.state;

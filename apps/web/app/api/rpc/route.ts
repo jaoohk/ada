@@ -3,7 +3,7 @@ import { readSession } from "@/lib/session";
 import { agentInfo, agentTokenFor, getPresence, savePresence, type Presence } from "@/lib/store";
 import { rateLimit } from "@/lib/ratelimit";
 
-const TYPES = new Set([0, 2, 3, 5]); // jogando, ouvindo, assistindo, competindo
+const TYPES = new Set([0, 2, 3, 4, 5]); // jogando, ouvindo, assistindo, personalizado, competindo
 
 function text(value: unknown, min: number, max: number, fallback = ""): string {
   if (typeof value !== "string") return fallback;
@@ -54,6 +54,7 @@ export async function PUT(req: NextRequest) {
     applicationId,
     gameName: text(body.gameName, 0, 128),
     type: TYPES.has(type) ? type : 0,
+    customText: text(body.customText, 0, 128),
     details: text(body.details, 2, 128),
     state: text(body.state, 2, 128),
     largeImage: text(body.largeImage, 0, 256),

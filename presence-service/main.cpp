@@ -140,6 +140,9 @@ void applyPresenceLocked(const std::string& uid) {
     case 3:
       activity.SetType(discordpp::ActivityTypes::Watching);
       break;
+    case 4:
+      activity.SetType(discordpp::ActivityTypes::CustomStatus);
+      break;
     case 5:
       activity.SetType(discordpp::ActivityTypes::Competing);
       break;

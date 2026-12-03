@@ -18,6 +18,11 @@ const RPC_LABEL: Record<RpcStatus, string> = {
 };
 
 function toActivity(presence: FormState): RpcActivity {
+  // Status personalizado: o Discord mostra o texto cru ("Fumando"), sem verbo.
+  if (presence.type === 4) {
+    return { type: 4, state: presence.customText.trim() };
+  }
+
   const assets: NonNullable<RpcActivity["assets"]> = {};
   if (presence.largeImage) assets.large_image = presence.largeImage;
   if (presence.largeText) assets.large_text = presence.largeText;
@@ -38,6 +43,7 @@ const TYPE_LABEL: Record<number, string> = {
   0: "Jogando",
   2: "Ouvindo",
   3: "Assistindo",
+  4: "Personalizado",
   5: "Competindo",
 };
 
@@ -48,6 +54,7 @@ function defaultForm(appIdFromEnv: string): FormState {
     applicationId: appIdFromEnv,
     gameName: "",
     type: 0,
+    customText: "",
     details: "Na dashboard",
     state: "configurando meu RPC",
     largeImage: "",
@@ -67,6 +74,7 @@ function snapshot(f: FormState): string {
     f.applicationId,
     f.gameName,
     f.type,
+    f.customText,
     f.details,
     f.state,
     f.largeImage,
@@ -397,36 +405,48 @@ function Editor({
                 <p>O que aparece na linha de status do seu perfil.</p>
               </div>
               <div className="form-grid">
-                <Field id="rpc-game" label="Jogo / nome da atividade">
-                  <div style={{ display: "flex", gap: 8 }}>
+                {form.type === 4 ? (
+                  <Field id="rpc-custom" label="Texto do status">
                     <input
-                      id="rpc-game"
+                      id="rpc-custom"
                       maxLength={128}
-                      value={form.gameName}
-                      placeholder="Forza Horizon"
-                      onChange={(event) => set("gameName", event.target.value)}
-                      style={{ flex: 1 }}
+                      value={form.customText}
+                      placeholder="Fumando"
+                      onChange={(event) => set("customText", event.target.value)}
                     />
-                    <button
-                      className="btn btn-ghost btn-sm"
-                      type="button"
-                      title="Voltar para a imagem e o nome da Ada"
-                      onClick={() => {
-                        const icon = `${window.location.origin}/brand/icon-1024.png`;
-                        setForm((prev) => ({
-                          ...prev,
-                          applicationId: appIdFromEnv,
-                          gameName: "Ada",
-                          largeImage: icon,
-                          largeText: "Ada",
-                        }));
-                        setStatus({ kind: "info", text: "Imagem e nome da Ada restaurados. Salve para aplicar." });
-                      }}
-                    >
-                      Usar Ada
-                    </button>
-                  </div>
-                </Field>
+                  </Field>
+                ) : (
+                  <Field id="rpc-game" label="Jogo / nome da atividade">
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <input
+                        id="rpc-game"
+                        maxLength={128}
+                        value={form.gameName}
+                        placeholder="Forza Horizon"
+                        onChange={(event) => set("gameName", event.target.value)}
+                        style={{ flex: 1 }}
+                      />
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        type="button"
+                        title="Voltar para a imagem e o nome da Ada"
+                        onClick={() => {
+                          const icon = `${window.location.origin}/brand/icon-1024.png`;
+                          setForm((prev) => ({
+                            ...prev,
+                            applicationId: appIdFromEnv,
+                            gameName: "Ada",
+                            largeImage: icon,
+                            largeText: "Ada",
+                          }));
+                          setStatus({ kind: "info", text: "Imagem e nome da Ada restaurados. Salve para aplicar." });
+                        }}
+                      >
+                        Usar Ada
+                      </button>
+                    </div>
+                  </Field>
+                )}
                 <Field id="rpc-hours" label="Presença iniciada há (horas)">
                   <input
                     id="rpc-hours"
@@ -463,32 +483,36 @@ function Editor({
                     />
                   </Field>
                 </div>
-                <div className="row">
-                  <Field id="rpc-details" label="Detalhes (linha 1)">
-                    <input
-                      id="rpc-details"
-                      maxLength={128}
-                      value={form.details}
-                      placeholder="Na dashboard"
-                      onChange={(event) => set("details", event.target.value)}
-                    />
-                  </Field>
-                  <Field id="rpc-state" label="Estado (linha 2)">
-                    <input
-                      id="rpc-state"
-                      maxLength={128}
-                      value={form.state}
-                      placeholder="configurando meu RPC"
-                      onChange={(event) => set("state", event.target.value)}
-                    />
-                  </Field>
-                </div>
+                {form.type === 4 ? null : (
+                  <div className="row">
+                    <Field id="rpc-details" label="Detalhes (linha 1)">
+                      <input
+                        id="rpc-details"
+                        maxLength={128}
+                        value={form.details}
+                        placeholder="Na dashboard"
+                        onChange={(event) => set("details", event.target.value)}
+                      />
+                    </Field>
+                    <Field id="rpc-state" label="Estado (linha 2)">
+                      <input
+                        id="rpc-state"
+                        maxLength={128}
+                        value={form.state}
+                        placeholder="configurando meu RPC"
+                        onChange={(event) => set("state", event.target.value)}
+                      />
+                    </Field>
+                  </div>
+                )}
               </div>
             </section>
 
-            <section className="card panel">
-              <div className="panel-head">
-                <h2>Imagens</h2>
+            {form.type === 4 ? null : (
+              <>
+                <section className="card panel">
+                  <div className="panel-head">
+                    <h2>Imagens</h2>
                 <p>Use uma URL https ou uma asset key do portal do Discord.</p>
               </div>
               <div className="form-grid">
@@ -556,6 +580,8 @@ function Editor({
                 </Field>
               </div>
             </section>
+              </>
+            )}
 
             <div className="save-bar">
               <div className="save-note">
@@ -690,33 +716,41 @@ npm run agent`}
                 <p>Como a presença deve aparecer.</p>
               </div>
               <div className="presence" style={{ marginTop: 14 }}>
-                <div className="presence-head">{TYPE_LABEL[form.type] ?? "Jogando"}</div>
-                <div className="presence-body">
-                  <div className="presence-art">{artUrl ? <img src={artUrl} alt="" /> : "🎮"}</div>
-                  <div style={{ minWidth: 0 }}>
-                    <div className="presence-app">
-                      {form.gameName || (form.applicationId ? `App ${form.applicationId.slice(-4)}` : "Ada")}
-                    </div>
-                    <div className="presence-line">{form.details || "—"}</div>
-                    <div className="presence-line">{form.state || "—"}</div>
-                    {Number(hoursAgo) > 0 ? (
-                      <div className="presence-line" style={{ marginTop: 6, fontSize: 12 }}>
-                        há {hoursAgo}h
-                      </div>
-                    ) : null}
-                    {smallUrl ? (
-                      <div className="presence-line" style={{ marginTop: 6, fontSize: 12 }}>
-                        {form.smallText}
-                      </div>
-                    ) : null}
+                {form.type === 4 ? (
+                  <div className="presence-body" style={{ padding: "14px 16px" }}>
+                    <div className="presence-app">{form.customText || "Fumando"}</div>
                   </div>
-                </div>
-                {form.buttonLabel && form.buttonUrl ? <span className="presence-btn">{form.buttonLabel}</span> : null}
+                ) : (
+                  <>
+                    <div className="presence-head">{TYPE_LABEL[form.type] ?? "Jogando"}</div>
+                    <div className="presence-body">
+                      <div className="presence-art">{artUrl ? <img src={artUrl} alt="" /> : "🎮"}</div>
+                      <div style={{ minWidth: 0 }}>
+                        <div className="presence-app">
+                          {form.gameName || (form.applicationId ? `App ${form.applicationId.slice(-4)}` : "Ada")}
+                        </div>
+                        <div className="presence-line">{form.details || "—"}</div>
+                        <div className="presence-line">{form.state || "—"}</div>
+                        {Number(hoursAgo) > 0 ? (
+                          <div className="presence-line" style={{ marginTop: 6, fontSize: 12 }}>
+                            há {hoursAgo}h
+                          </div>
+                        ) : null}
+                        {smallUrl ? (
+                          <div className="presence-line" style={{ marginTop: 6, fontSize: 12 }}>
+                            {form.smallText}
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                    {form.buttonLabel && form.buttonUrl ? <span className="presence-btn">{form.buttonLabel}</span> : null}
+                  </>
+                )}
               </div>
               <p className="muted" style={{ marginTop: 14 }}>
-                No Discord Social SDK o nome acima vira a atividade; no RPC local, o Discord mostra o nome do app.
-                Imagens por URL dependem do app estar aprovado para <code>mp:external</code>; caso contrário use uma
-                asset key do portal.
+                {form.type === 4
+                  ? "Status personalizado: o Discord mostra o texto exatamente como você escreveu, sem verbo na frente."
+                  : "No Discord Social SDK o nome acima vira a atividade; no RPC local, o Discord mostra o nome do app. Imagens por URL dependem do app estar aprovado para mp:external; caso contrário use uma asset key do portal."}
               </p>
             </section>
           </aside>

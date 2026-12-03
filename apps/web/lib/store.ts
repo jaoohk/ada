@@ -21,6 +21,7 @@ export type Presence = {
   applicationId: string;
   gameName: string;
   type: number;
+  customText: string;
   details: string;
   state: string;
   largeImage: string;
@@ -160,6 +161,7 @@ export function defaultPresence(): Presence {
     applicationId: "",
     gameName: "",
     type: 0,
+    customText: "",
     details: "Na dashboard",
     state: "configurando meu RPC",
     largeImage: "",
@@ -174,7 +176,8 @@ export function defaultPresence(): Presence {
 }
 
 export async function getPresence(userId: string): Promise<Presence> {
-  return (await kvGet<Presence>(`presence:${userId}`)) ?? defaultPresence();
+  const stored = await kvGet<Partial<Presence>>(`presence:${userId}`);
+  return { ...defaultPresence(), ...(stored ?? {}) };
 }
 
 export async function savePresence(userId: string, presence: Presence): Promise<void> {

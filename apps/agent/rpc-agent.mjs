@@ -160,6 +160,11 @@ let lastActivity = undefined;
 function buildActivity(presence) {
   if (!presence?.enabled) return null;
 
+  // Status personalizado: o Discord mostra só o texto.
+  if (presence.type === 4) {
+    return { type: 4, state: presence.customText || " ", instance: false };
+  }
+
   const activity = { type: presence.type ?? 0, instance: false };
   if (presence.details) activity.details = presence.details;
   if (presence.state) activity.state = presence.state;
