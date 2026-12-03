@@ -99,12 +99,26 @@ export default async function GuildDashboard({ params }: { params: Promise<{ id:
         <section className="card panel">
           <div className="panel-head">
             <h2>Ferramentas</h2>
-            <p>As páginas por servidor entram nas próximas fases da missão.</p>
+            <p>Configurações aplicadas pelo bot neste servidor.</p>
           </div>
-          <p className="muted small">
-            Moderação, tickets, estatísticas, badges, boas-vindas e registros serão configurados aqui usando o
-            mesmo guard de permissão desta rota.
-          </p>
+          <div className="tool-links">
+            <Link className="tool-link" href={`/dashboard/servers/${guild.id}/moderation`}>
+              <span className="tool-link-title">Moderação</span>
+              <span className="tool-link-sub">anti-spam, anti-raid e age-gate</span>
+            </Link>
+            <span className="tool-link is-disabled">
+              <span className="tool-link-title">Tickets</span>
+              <span className="tool-link-sub">em breve</span>
+            </span>
+            <span className="tool-link is-disabled">
+              <span className="tool-link-title">Estatísticas</span>
+              <span className="tool-link-sub">em breve</span>
+            </span>
+            <span className="tool-link is-disabled">
+              <span className="tool-link-title">Boas-vindas</span>
+              <span className="tool-link-sub">em breve</span>
+            </span>
+          </div>
         </section>
       ) : (
         <section className="card panel">

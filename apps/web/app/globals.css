@@ -2071,3 +2071,55 @@ select:focus {
   border-color: rgba(86, 111, 224, 0.45);
   background: rgba(86, 111, 224, 0.1);
 }
+
+/* ---------- moderação por servidor ---------- */
+
+.tool-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.tool-link {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-soft);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.tool-link:hover {
+  border-color: var(--accent);
+  background: var(--panel);
+}
+
+.tool-link.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tool-link-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.tool-link-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.rule-preview {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.rule-preview strong {
+  color: var(--text);
+}
