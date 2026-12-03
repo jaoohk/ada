@@ -180,14 +180,19 @@ function Editor({
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/rpc/sdk/status", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((body) => {
-        if (alive) setSdk(body);
-      })
-      .catch(() => {});
+    const load = () =>
+      fetch("/api/rpc/sdk/status", { cache: "no-store" })
+        .then((res) => res.json())
+        .then((body) => {
+          if (alive) setSdk(body);
+        })
+        .catch(() => {});
+
+    void load();
+    const timer = setInterval(load, 12000);
     return () => {
       alive = false;
+      clearInterval(timer);
     };
   }, []);
 
@@ -204,6 +209,9 @@ function Editor({
     setForm((prev) => ({ ...prev, [key]: value }));
 
   const dirty = snapshot(form) !== savedSnapshot;
+
+  // O chip fala do serviço de presença (VPS), não do companion local.
+  const serviceOnline = Boolean(sdk?.ready || sdk?.connected);
 
   const artUrl = useMemo(
     () => (/^https?:\/\//i.test(form.largeImage) ? form.largeImage : ""),
@@ -316,15 +324,15 @@ function Editor({
         <div>
           <h1>Rich Presence</h1>
           <p>
-            Monte a presença aqui; um agente local aplica no seu cliente via IPC. Nenhum token do Discord passa pelo
+            Monte a presença aqui; o serviço publica direto no seu perfil. Nenhum token do Discord passa pelo
             navegador.
           </p>
         </div>
 
         <div className="dash-actions">
-          <span className={`agent-chip${agent.online ? " is-on" : ""}`}>
+          <span className={`agent-chip${serviceOnline ? " is-on" : ""}`} title="Serviço de presença (VPS)">
             <span className="agent-dot" aria-hidden="true" />
-            {agent.online ? "Agente online" : "Agente offline"}
+            {serviceOnline ? "Agente online" : "Agente offline"}
           </span>
           <button className="btn btn-ghost" type="button" onClick={reset}>
             Redefinir

@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { requireSession } from "@/lib/session";
 import {
-  agentInfo,
-  agentTokenFor,
   getPresence,
   getSettings,
   getStats,
   getUser,
   listAccountIds,
 } from "@/lib/store";
+import { sdkServiceConfigured, sdkServiceStatus } from "@/lib/sdk-service";
 import { TIME_TIERS, nextTier, progressTo, tierFor } from "@/lib/badges";
 import { BadgeIcon } from "@/components/badge-icon";
 import { Icon } from "@/components/landing/icons";
@@ -29,9 +28,9 @@ export default async function DashboardPage() {
     listAccountIds(session.uid),
   ]);
 
-  const token = await agentTokenFor(session.uid);
-  const agent = await agentInfo(token);
-  const online = Boolean(agent?.lastSeen && Date.now() - Date.parse(agent.lastSeen) < 30_000);
+  const sdkConfigured = sdkServiceConfigured();
+  const sdkStatus = sdkConfigured ? await sdkServiceStatus(session.uid) : null;
+  const online = Boolean(sdkStatus?.ready || sdkStatus?.connected);
 
   const guilds = user?.guilds ?? [];
   const owned = guilds.filter((guild) => guild.owner || (Number(guild.permissions) & 0x20) === 0x20);
@@ -74,7 +73,9 @@ export default async function DashboardPage() {
         <div className="stat-card">
           <span className="stat-label">Rich Presence</span>
           <strong className={presence.enabled ? "is-on" : undefined}>{presence.enabled ? "Ativo" : "Off"}</strong>
-          <span className="stat-sub">{online ? "o agente aplica em segundos" : "agente não conectado"}</span>
+          <span className="stat-sub">
+            {online ? "o serviço publica em segundos" : "serviço de presença offline"}
+          </span>
         </div>
       </div>
 
