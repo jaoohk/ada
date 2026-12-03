@@ -157,6 +157,7 @@ function Editor({
   } | null>(null);
   const [sdkBusy, setSdkBusy] = useState(false);
   const [sdkNote, setSdkNote] = useState<string | null>(null);
+  const [sdkQuery, setSdkQuery] = useState<string | null>(null);
 
   // Abas controladas pelo hash (#personalizar / #biblioteca), que a sidebar também usa.
   useEffect(() => {
@@ -179,6 +180,15 @@ function Editor({
     return () => {
       alive = false;
     };
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const value = params.get("sdk");
+    if (value) {
+      const missing = params.get("missing");
+      setSdkQuery(missing ? `${value} (${missing})` : value);
+    }
   }, []);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
@@ -523,6 +533,7 @@ function Editor({
                 ) : null}
               </div>
               {sdkNote ? <p className="muted small" style={{ marginTop: 8 }}>{sdkNote}</p> : null}
+              {sdkQuery ? <p className="muted small" style={{ marginTop: 8 }}>retorno: {sdkQuery}</p> : null}
               {sdk && sdk.configured === false ? (
                 <p className="err small" style={{ marginTop: 8 }}>
                   Serviço de presença não configurado no servidor (SDK_SERVICE_URL).
