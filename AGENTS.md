@@ -56,8 +56,8 @@ pnpm db:push                   # aplica schema no banco
 
 | Fase | Status |
 | --- | --- |
-| 1 · Base/auth/permissões | em andamento |
-| 2 · Moderação/anti-raid | pendente |
+| 1 · Base/auth/permissões | feito |
+| 2 · Moderação/anti-raid | parcial (spam, raid, age-gate, welcome, stats) |
 | 3 · Tickets | pendente |
 | 4 · Estatísticas | pendente |
 | 5 · Badges internos | pendente |
