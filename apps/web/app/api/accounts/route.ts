@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { readSession } from "@/lib/session";
 import { getSettings, getUser, listAccountIds, saveSettings, unlinkAccount } from "@/lib/store";
+import { avatarUrl } from "@/lib/discord";
 
 export async function GET() {
   const session = await readSession();
@@ -15,7 +16,7 @@ export async function GET() {
       id: row.id,
       username: row.username,
       globalName: row.globalName,
-      avatar: row.avatar,
+      avatar: row.avatar ? avatarUrl(row, 128) : null,
       selected: (settings.activeAccountId ?? session.uid) === row.id,
     }));
 
