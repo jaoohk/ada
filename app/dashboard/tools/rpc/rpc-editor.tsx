@@ -397,13 +397,12 @@ function Editor({
                     id="rpc-hours"
                     type="number"
                     min={0}
-                    max={720}
                     step={0.5}
                     value={hoursAgo}
                     onChange={(event) => {
                       const raw = event.target.value;
-                      const value = Number(raw);
-                      setHoursAgo(raw);
+                      const value = Math.min(Math.max(Number(raw) || 0, 0), 800_000);
+                      setHoursAgo(raw === "" ? "" : value);
                       if (Number.isFinite(value) && value >= 0) {
                         set("startedAt", new Date(Date.now() - value * 3_600_000).toISOString());
                       }
