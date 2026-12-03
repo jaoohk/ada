@@ -2,6 +2,8 @@ import Link from "next/link";
 import { DashboardBreadcrumb } from "@/components/dashboard-breadcrumb";
 import { LogoutButton } from "@/components/logout-button";
 import { SidebarNav } from "@/components/sidebar-nav";
+import { Icon } from "@/components/landing/icons";
+import { buildInviteUrl } from "@/lib/discord";
 import { requireSession } from "@/lib/session";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -65,6 +67,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <main className="main">
           <header className="topbar">
             <DashboardBreadcrumb />
+            <a
+              className="btn btn-primary btn-sm invite-btn"
+              href={buildInviteUrl()}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Icon name="spark" size={14} />
+              Convidar a Ada
+            </a>
           </header>
           <div className="dash-col">{children}</div>
         </main>

@@ -16,7 +16,7 @@ export default async function ServersPage() {
           <h1>Servidores</h1>
           <p>Apenas servidores em que você tem Administrador ou Gerenciar Servidor.</p>
         </div>
-        <a className="btn btn-ghost" href={buildInviteUrl()} target="_blank" rel="noreferrer">
+        <a className="btn btn-primary" href={buildInviteUrl()} target="_blank" rel="noreferrer">
           Adicionar a um servidor
         </a>
       </div>

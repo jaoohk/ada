@@ -92,7 +92,7 @@ export function SidebarNav() {
             </ul>
           </li>
 
-          {MAIN.slice(2).map((item) => (
+          {MAIN.slice(3).map((item) => (
             <li key={item.href}>
               <Link
                 className={`side-link${isActive(pathname, item.href) ? " active" : ""}`}
