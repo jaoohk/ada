@@ -390,13 +390,34 @@ function Editor({
               </div>
               <div className="form-grid">
                 <Field id="rpc-game" label="Jogo / nome da atividade">
-                  <input
-                    id="rpc-game"
-                    maxLength={128}
-                    value={form.gameName}
-                    placeholder="Forza Horizon"
-                    onChange={(event) => set("gameName", event.target.value)}
-                  />
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <input
+                      id="rpc-game"
+                      maxLength={128}
+                      value={form.gameName}
+                      placeholder="Forza Horizon"
+                      onChange={(event) => set("gameName", event.target.value)}
+                      style={{ flex: 1 }}
+                    />
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      type="button"
+                      title="Voltar para a imagem e o nome da Ada"
+                      onClick={() => {
+                        const icon = `${window.location.origin}/brand/icon-1024.png`;
+                        setForm((prev) => ({
+                          ...prev,
+                          applicationId: appIdFromEnv,
+                          gameName: "Ada",
+                          largeImage: icon,
+                          largeText: "Ada",
+                        }));
+                        setStatus({ kind: "info", text: "Imagem e nome da Ada restaurados. Salve para aplicar." });
+                      }}
+                    >
+                      Usar Ada
+                    </button>
+                  </div>
                 </Field>
                 <Field id="rpc-hours" label="Presença iniciada há (horas)">
                   <input
