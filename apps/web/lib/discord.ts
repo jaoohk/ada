@@ -98,6 +98,7 @@ async function authed<T>(path: string, accessToken: string): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     headers: { authorization: `Bearer ${accessToken}` },
     cache: "no-store",
+    signal: AbortSignal.timeout(6000),
   });
   if (!res.ok) throw new Error(`GET ${path} -> ${res.status}`);
   return (await res.json()) as T;

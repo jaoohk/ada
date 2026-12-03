@@ -2123,3 +2123,39 @@ select:focus {
 .rule-preview strong {
   color: var(--text);
 }
+
+/* ---------- loading skeletons ---------- */
+
+.skeleton {
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--panel) 25%, var(--panel-2) 50%, var(--panel) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.2s linear infinite;
+}
+
+.skeleton-title {
+  width: 220px;
+  height: 32px;
+  margin-bottom: 12px;
+}
+
+.skeleton-line {
+  width: min(360px, 80%);
+  height: 14px;
+}
+
+.skeleton-row {
+  height: 58px;
+}
+
+@keyframes skeleton-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
