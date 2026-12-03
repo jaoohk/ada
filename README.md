@@ -89,6 +89,16 @@ RPC_TOKEN="token do painel" RPC_BASE="https://ada-hq.vercel.app" npm run agent
 O agente lê a presença salva a cada 5 s, conecta no cliente do Discord como o **application id do
 jogo escolhido** e aplica o `SET_ACTIVITY`. O dashboard mostra “Agente online” pelo heartbeat.
 
+### Rich Presence sem companion
+
+Dois caminhos alternativos, ambos opcionais:
+
+- **RPC local do Discord** — o painel fala WebSocket com `127.0.0.1:6463` e publica a atividade
+  direto do navegador (precisa do Discord desktop na mesma máquina).
+- **Discord Social SDK** — `presence-service/` é um serviço C++ (Dockerfile incluso) que mantém a
+  sessão do SDK e publica a atividade. Configure `SDK_SERVICE_URL` e `SDK_SERVICE_KEY` para o
+  painel usar esse caminho; sem eles as rotas `/api/rpc/sdk/*` respondem como não configuradas.
+
 ## Estrutura
 
 ```
