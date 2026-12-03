@@ -530,49 +530,7 @@ function Editor({
               ) : null}
             </section>
 
-            <section className="card panel">
-              <div className="panel-head panel-head-row">
-                <div>
-                  <h2>Discord local</h2>
-                  <p>Publica a atividade direto no cliente desktop, sem instalar nada.</p>
-                </div>
-                <span className={`agent-chip${rpcStatus === "ready" ? " is-on" : ""}`}>
-                  <span className="agent-dot" />
-                  {RPC_LABEL[rpcStatus]}
-                </span>
-              </div>
-              <p className="muted small">
-                O Discord precisa estar aberto. Na primeira conexão ele pede autorização para publicar a atividade
-                no seu perfil.
-              </p>
-              <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
-                <button
-                  className="btn btn-primary"
-                  type="button"
-                  onClick={() => void connectRpc()}
-                  disabled={rpcStatus === "ready" || rpcStatus === "connecting" || rpcStatus === "authorizing"}
-                >
-                  {rpcStatus === "connecting"
-                    ? "Conectando…"
-                    : rpcStatus === "authorizing"
-                      ? "Aguardando autorização…"
-                      : rpcStatus === "ready"
-                        ? "Conectado"
-                        : "Conectar ao Discord"}
-                </button>
-                {rpcStatus === "ready" ? (
-                  <>
-                    <button className="btn btn-ghost" type="button" onClick={() => void publishRpc(form)}>
-                      Publicar agora
-                    </button>
-                    <button className="btn btn-ghost" type="button" onClick={disconnectRpc}>
-                      Desconectar
-                    </button>
-                  </>
-                ) : null}
-              </div>
-              {rpcNote ? <p className="muted small" style={{ marginTop: 8 }}>{rpcNote}</p> : null}
-            </section>
+
 
             <section className="card panel">
               <div className="panel-head">
