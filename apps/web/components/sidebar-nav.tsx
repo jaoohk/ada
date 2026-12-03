@@ -66,6 +66,17 @@ export function SidebarNav() {
 
           <li>
             <Link
+              className={`side-link${isActive(pathname, "/dashboard/servers") ? " active" : ""}`}
+              href="/dashboard/servers"
+              aria-current={isActive(pathname, "/dashboard/servers") ? "page" : undefined}
+            >
+              <Icon name="server" size={16} />
+              <span>Servidores</span>
+            </Link>
+          </li>
+
+          <li>
+            <Link
               className={`side-link${rpcActive ? " active" : ""}`}
               href="/dashboard/tools/rpc"
               aria-current={rpcActive ? "page" : undefined}
