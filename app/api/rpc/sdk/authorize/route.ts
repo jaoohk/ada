@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(new URL("/api/auth/login?next=/dashboard/tools/rpc", req.nextUrl.origin));
   }
 
-  const clientId = process.env.DISCORD_RPC_CLIENT_ID ?? process.env.DISCORD_CLIENT_ID ?? "";
+  const clientId = process.env.DISCORD_CLIENT_ID ?? "";
   if (!clientId) {
     return NextResponse.redirect(new URL("/dashboard/tools/rpc?sdk=not_configured", req.nextUrl.origin));
   }

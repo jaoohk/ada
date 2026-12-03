@@ -28,8 +28,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(new URL("/dashboard/tools/rpc?sdk=invalid_state", req.nextUrl.origin));
   }
 
-  const clientId = process.env.DISCORD_RPC_CLIENT_ID ?? process.env.DISCORD_CLIENT_ID ?? "";
-  const clientSecret = process.env.DISCORD_RPC_CLIENT_SECRET ?? process.env.DISCORD_CLIENT_SECRET ?? "";
+  const clientId = process.env.DISCORD_CLIENT_ID ?? "";
+  const clientSecret = process.env.DISCORD_CLIENT_SECRET ?? "";
   if (!clientId || !clientSecret) {
     const missing = !clientId ? "client_id" : "client_secret";
     return NextResponse.redirect(
