@@ -29,11 +29,9 @@ export async function GET(req: NextRequest) {
   }
 
   const clientId = process.env.DISCORD_CLIENT_ID ?? "";
-  const clientSecret = process.env.DISCORD_CLIENT_SECRET ?? "";
-  if (!clientId || !clientSecret) {
-    const missing = !clientId ? "client_id" : "client_secret";
+  if (!clientId) {
     return NextResponse.redirect(
-      new URL(`/dashboard/tools/rpc?sdk=not_configured&missing=${missing}`, req.nextUrl.origin),
+      new URL("/dashboard/tools/rpc?sdk=not_configured&missing=client_id", req.nextUrl.origin),
     );
   }
 
@@ -41,17 +39,20 @@ export async function GET(req: NextRequest) {
   const redirectUri = `${origin}/api/rpc/sdk/callback`;
 
   try {
+    const tokenBody = new URLSearchParams({
+      client_id: clientId,
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: redirectUri,
+      code_verifier: verifier,
+    });
+    const clientSecret = process.env.DISCORD_CLIENT_SECRET ?? "";
+    if (clientSecret) tokenBody.set("client_secret", clientSecret);
+
     const tokenRes = await fetch("https://discord.com/api/oauth2/token", {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        client_id: clientId,
-        client_secret: clientSecret,
-        grant_type: "authorization_code",
-        code,
-        redirect_uri: redirectUri,
-        code_verifier: verifier,
-      }),
+      body: tokenBody,
     });
     const token = (await tokenRes.json().catch(() => ({}))) as {
       access_token?: string;
