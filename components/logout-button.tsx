@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Icon } from "@/components/landing/icons";
 
 export function LogoutButton() {
   const [loading, setLoading] = useState(false);
@@ -8,7 +9,7 @@ export function LogoutButton() {
   return (
     <button
       type="button"
-      className="side-link as-button"
+      className="side-logout"
       disabled={loading}
       onClick={async () => {
         setLoading(true);
@@ -16,7 +17,8 @@ export function LogoutButton() {
         window.location.href = "/";
       }}
     >
-      {loading ? "Saindo…" : "Sair"}
+      <Icon name="logout" size={16} />
+      <span>{loading ? "Saindo…" : "Sair"}</span>
     </button>
   );
 }

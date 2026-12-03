@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { DashboardBreadcrumb } from "@/components/dashboard-breadcrumb";
 import { LogoutButton } from "@/components/logout-button";
-import { NavLink } from "@/components/nav-link";
+import { SidebarNav } from "@/components/sidebar-nav";
 import { requireSession } from "@/lib/session";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -23,26 +23,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             </span>
           </Link>
 
-          <nav className="side-nav" aria-label="Navegação do dashboard">
-            <span className="side-group">Presença</span>
-            <NavLink href="/dashboard">Visão geral</NavLink>
-            <NavLink href="/dashboard/tools/rpc">Rich Presence</NavLink>
-            <a className="side-sub" href="/dashboard/tools/rpc#personalizar">
-              Personalizar
-            </a>
-            <a className="side-sub" href="/dashboard/tools/rpc#biblioteca">
-              Biblioteca de jogos
-            </a>
-            <NavLink href="/dashboard/tools/platform">Plataforma</NavLink>
-            <NavLink href="/dashboard/tools/badges">Badges</NavLink>
-
-            <span className="side-group">Conta</span>
-            <NavLink href="/dashboard/tools/accounts">Contas</NavLink>
-            <a className="side-link" href="/api/auth/login?next=/dashboard">
-              Reconectar Discord
-            </a>
-            <LogoutButton />
-          </nav>
+          <SidebarNav />
 
           <div className="side-foot">
             <Link className="side-back" href="/">
@@ -75,6 +56,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
                 <path d="m7 10 5 5 5-5" />
               </svg>
             </div>
+
+            <div className="side-foot-sep" aria-hidden="true" />
+            <LogoutButton />
           </div>
         </aside>
 

@@ -19,6 +19,8 @@ const PATHS: Record<string, string> = {
   spark:
     "m12 3 1.8 4.8L18 9.5l-3.6 2.8.9 4.7-3.3-2.4-3.3 2.4.9-4.7L6 9.5l4.2-1.7L12 3Z",
   cursor: "M4 3l7 18 2.5-7.5L21 11 4 3Z",
+  refresh: "M20.5 12a8.5 8.5 0 1 1-2.4-5.9M21 3.5v5.2h-5.2",
+  logout: "M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 16l-4-4 4-4M6 12h10",
 };
 
 export function Icon({ name, size = 18 }: { name: keyof typeof PATHS; size?: number }) {
