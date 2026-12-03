@@ -130,7 +130,8 @@ void applyPresenceLocked(const std::string& uid) {
     std::cout << "[presence] clear" << std::endl;
     return;
   }
-  std::cout << "[presence] " << spec.name << " | large=" << spec.largeImage << std::endl;
+  std::cout << "[presence] " << spec.name << " | type=" << spec.type << " | large=" << spec.largeImage
+            << std::endl;
   discordpp::Activity activity;
   switch (spec.type) {
     case 2:
@@ -294,6 +295,7 @@ int main() {
         json{{"connected", it->second.connected},
              {"ready", it->second.ready},
              {"name", it->second.activity.name},
+             {"type", it->second.activity.type},
              {"largeImage", it->second.activity.largeImage}}
             .dump(),
         "application/json");

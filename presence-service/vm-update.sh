@@ -1,30 +1,32 @@
 #!/usr/bin/env bash
-# Atualiza o presence-service na VM: baixa main.cpp do GitHub, compila e reinicia.
-# Rode daqui: gcloud compute ssh ada-presence --zone=us-central1-a --command="sudo -n bash -s" < vm-update.sh
+# Dispara o rebuild do presence-service na VM em background (sobrevive a queda do Cloud Shell).
+# Uso: gcloud compute ssh ada-presence --zone=us-central1-a --command="sudo -n bash -s" < vm-update.sh
+# Acompanhe com: sudo tail -f /tmp/pb.log
 set -euo pipefail
 
-SRC=https://raw.githubusercontent.com/jaoohk/ada/main/presence-service/main.cpp
 DIR=/home/contato.joaohenriqueflima/presence-service
 OWNER=contato.joaohenriqueflima
+SRC=https://raw.githubusercontent.com/jaoohk/ada/main/presence-service/main.cpp
 
-cd "$DIR"
-
-echo "--- enums do SDK ---"
-grep -rn "Competing\|Watching\|Listening" sdk/include | head -6 || true
-if ! grep -rq "Competing" sdk/include; then
-  echo "ENUM_MISSING: ActivityTypes sem Competing"
+grep -rq "Competing" "$DIR/sdk/include" || {
+  echo "ENUM_MISSING"
   exit 1
-fi
+}
 
-echo "--- baixando main.cpp ---"
-sudo -n -u "$OWNER" curl -fsSL -o main.cpp "$SRC"
-grep -c "Competing" main.cpp
+sudo -n -u "$OWNER" curl -fsSL -o "$DIR/main.cpp" "$SRC"
+grep -c "type=" "$DIR/main.cpp"
 
-echo "--- compilando ---"
-sudo -n -u "$OWNER" cmake --build build -j2
-
-echo "--- reiniciando ---"
+cat >/tmp/pb.sh <<'EOS'
+#!/usr/bin/env bash
+cd /home/contato.joaohenriqueflima/presence-service || exit 1
+sudo -n -u contato.joaohenriqueflima cmake --build build -j2
 sudo -n systemctl restart ada-presence
 sleep 2
 sudo -n systemctl is-active ada-presence
-echo "OK"
+echo BUILD_DONE
+EOS
+chmod +x /tmp/pb.sh
+: >/tmp/pb.log
+setsid /tmp/pb.sh </dev/null >/tmp/pb.log 2>&1 &
+sleep 1
+echo "started; log em /tmp/pb.log"
