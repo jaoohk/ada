@@ -22,5 +22,5 @@ export default async function ModerationPage({ params }: { params: Promise<{ id:
     );
   }
 
-  return <ModerationForm guildId={id} />;
+  return <ModerationForm guildId={id} guildName={access.guild.name} />;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ResourcePicker, type PickerOption } from "@/components/resource-picker";
 
@@ -46,7 +47,7 @@ const ACTION_LABEL: Record<Punishment, string> = {
   ban: "banir",
 };
 
-export function ModerationForm({ guildId }: { guildId: string }) {
+export function ModerationForm({ guildId, guildName }: { guildId: string; guildName: string }) {
   const [config, setConfig] = useState<Config | null>(null);
   const [logChannelId, setLogChannelId] = useState("");
   const [channels, setChannels] = useState<PickerOption[]>([]);
@@ -135,6 +136,9 @@ export function ModerationForm({ guildId }: { guildId: string }) {
     <>
       <div className="dash-head">
         <div>
+          <Link className="back-link" href={`/dashboard/servers/${guildId}`}>
+            ← {guildName}
+          </Link>
           <h1>Moderação</h1>
           <p>Anti-spam, anti-raid e age-gate aplicados pelo bot neste servidor.</p>
         </div>
@@ -407,7 +411,11 @@ export function ModerationForm({ guildId }: { guildId: string }) {
                   : "desligado."}
               </li>
               <li>
-                <strong>Logs:</strong> {logChannelId ? `canal ${logChannelId}` : "sem canal configurado"}.
+                <strong>Logs:</strong>{" "}
+                {logChannelId
+                  ? `canal ${channels.find((channel) => channel.id === logChannelId)?.name ?? logChannelId}`
+                  : "sem canal configurado"}
+                .
               </li>
             </ul>
 
