@@ -72,4 +72,6 @@ pnpm db:push                   # aplica schema no banco
 - Migrar o web para `apps/web` e ajustar o Root Directory na Vercel.
 - Bot: intents privilegiadas precisam ser ativadas no Developer Portal.
 - Tickets: fluxo completo (painel, modal, transcript) ainda não implementado.
-- Testes automatizados: criar suíte (vitest) junto das fases.
+- Testes: janela deslizante e XP cobertos (apps/bot/test). Faltam permissões/convite/health.
+- Tickets, estatísticas no painel, badges CRUD, registros e agente novo ainda não implementados.
+- Vercel: Root Directory agora é apps/web.

@@ -1,15 +1,18 @@
 import { NextResponse } from "next/server";
-import { sql } from "drizzle-orm";
-import { createDb, botStatus } from "@ada/db";
 import { eq } from "drizzle-orm";
+import { neon } from "@neondatabase/serverless";
+import { createDb, botStatus } from "@ada/db";
 
 export const dynamic = "force-dynamic";
 
 const BOT_STALE_MS = 90_000;
 
 async function checkDb(): Promise<boolean> {
+  const url = process.env.DATABASE_URL;
+  if (!url) return false;
   try {
-    await createDb().execute(sql`select 1`);
+    const sql = neon(url);
+    await sql`select 1`;
     return true;
   } catch {
     return false;
