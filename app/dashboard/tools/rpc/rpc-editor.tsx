@@ -369,7 +369,13 @@ function Editor({
         {tab === "biblioteca" ? (
         <GameLibrary
           onPick={(game) => {
-            setForm((prev) => ({ ...prev, applicationId: game.id, gameName: game.name }));
+            setForm((prev) => ({
+              ...prev,
+              applicationId: game.id,
+              gameName: game.name,
+              largeImage: game.icon || prev.largeImage,
+              largeText: game.name,
+            }));
             chooseTab("personalizar");
             setStatus({ kind: "info", text: `${game.name} selecionado. Salve para aplicar.` });
           }}
