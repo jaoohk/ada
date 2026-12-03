@@ -15,5 +15,8 @@
     "db:push": "npm run push -w @ada/db",
     "bot": "npm run dev -w bot",
     "agent": "npm start -w agent"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^0.10.4"
   }
 }

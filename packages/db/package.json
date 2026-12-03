@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@neondatabase/serverless": "^1.2.2",
+    "@neondatabase/serverless": "^0.10.4",
     "drizzle-orm": "^0.38.3"
   },
   "devDependencies": {
