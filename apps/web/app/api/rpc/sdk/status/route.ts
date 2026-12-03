@@ -23,5 +23,7 @@ export async function GET() {
     configured: true,
     connected: status?.connected ?? false,
     ready: status?.ready ?? false,
+    name: status?.name ?? null,
+    type: status?.type ?? null,
   });
 }

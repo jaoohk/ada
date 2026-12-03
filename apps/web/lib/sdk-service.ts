@@ -57,7 +57,9 @@ export async function publishToService(uid: string, token: string, presence: Pre
   return body;
 }
 
-export async function sdkServiceStatus(uid: string): Promise<{ connected: boolean; ready: boolean } | null> {
+export async function sdkServiceStatus(
+  uid: string,
+): Promise<{ connected: boolean; ready: boolean; name?: string; type?: number } | null> {
   const url = process.env.SDK_SERVICE_URL;
   if (!url) return null;
   const res = await fetch(`${url.replace(/\/$/, "")}/status?uid=${encodeURIComponent(uid)}`, {
@@ -65,5 +67,5 @@ export async function sdkServiceStatus(uid: string): Promise<{ connected: boolea
     cache: "no-store",
   });
   if (!res.ok) return null;
-  return (await res.json()) as { connected: boolean; ready: boolean };
+  return (await res.json()) as { connected: boolean; ready: boolean; name?: string; type?: number };
 }
