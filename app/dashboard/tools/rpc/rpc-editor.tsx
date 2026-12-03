@@ -373,6 +373,15 @@ function Editor({
                 <p>O que aparece na linha de status do seu perfil.</p>
               </div>
               <div className="form-grid">
+                <Field id="rpc-game" label="Jogo / nome da atividade">
+                  <input
+                    id="rpc-game"
+                    maxLength={128}
+                    value={form.gameName}
+                    placeholder="Forza Horizon"
+                    onChange={(event) => set("gameName", event.target.value)}
+                  />
+                </Field>
                 <div className="row">
                   <Field id="rpc-type" label="Tipo">
                     <select id="rpc-type" value={form.type} onChange={(event) => set("type", Number(event.target.value))}>
@@ -634,8 +643,9 @@ npm run agent`}
                 {form.buttonLabel && form.buttonUrl ? <span className="presence-btn">{form.buttonLabel}</span> : null}
               </div>
               <p className="muted" style={{ marginTop: 14 }}>
-                O Discord mostra o nome do app, não o nome que você digitar. Imagens por URL dependem do app estar
-                aprovado para <code>mp:external</code>; caso contrário use uma asset key do portal.
+                No Discord Social SDK o nome acima vira a atividade; no RPC local, o Discord mostra o nome do app.
+                Imagens por URL dependem do app estar aprovado para <code>mp:external</code>; caso contrário use uma
+                asset key do portal.
               </p>
             </section>
           </aside>
