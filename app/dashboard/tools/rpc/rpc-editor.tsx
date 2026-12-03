@@ -149,6 +149,14 @@ function Editor({
   const rpc = useRef<DiscordRpcClient | null>(null);
   const [rpcStatus, setRpcStatus] = useState<RpcStatus>("idle");
   const [rpcNote, setRpcNote] = useState<string | null>(null);
+  const [sdk, setSdk] = useState<{
+    authorized: boolean;
+    configured?: boolean;
+    connected?: boolean;
+    ready?: boolean;
+  } | null>(null);
+  const [sdkBusy, setSdkBusy] = useState(false);
+  const [sdkNote, setSdkNote] = useState<string | null>(null);
 
   // Abas controladas pelo hash (#personalizar / #biblioteca), que a sidebar também usa.
   useEffect(() => {
@@ -159,6 +167,19 @@ function Editor({
   }, []);
 
   useEffect(() => () => rpc.current?.close(), []);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/rpc/sdk/status", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((body) => {
+        if (alive) setSdk(body);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -227,6 +248,22 @@ function Editor({
     setRpcNote("Desconectado do Discord local.");
   }
 
+  async function publishSdk() {
+    setSdkBusy(true);
+    setSdkNote(null);
+    try {
+      const res = await fetch("/api/rpc/sdk/publish", { method: "POST" });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+      setSdkNote("Presença publicada via Discord Social SDK.");
+      setSdk((current) => (current ? { ...current, connected: true, ready: true } : current));
+    } catch (error) {
+      setSdkNote(error instanceof Error ? error.message : "falha ao publicar");
+    } finally {
+      setSdkBusy(false);
+    }
+  }
+
   async function save() {
     setSaving(true);
     setStatus(null);
@@ -245,6 +282,7 @@ function Editor({
       }
       setStatus({ kind: "ok", text: "Salvo. O agente aplica em até 5 segundos." });
       if (body.presence && rpc.current) void publishRpc(body.presence);
+      if (sdk?.authorized) void publishSdk();
     } catch (err) {
       setStatus({ kind: "err", text: err instanceof Error ? err.message : "falha ao salvar" });
     } finally {
@@ -454,6 +492,43 @@ function Editor({
                 {saving ? "Salvando…" : "Salvar presença"}
               </button>
             </div>
+
+            <section className="card panel">
+              <div className="panel-head panel-head-row">
+                <div>
+                  <h2>Discord Social SDK</h2>
+                  <p>Publica a atividade direto no perfil, sem cliente desktop.</p>
+                </div>
+                <span className={`agent-chip${sdk?.ready ? " is-on" : ""}`}>
+                  <span className="agent-dot" />
+                  {sdk?.ready ? "publicando" : sdk?.authorized ? "autorizado" : "desconectado"}
+                </span>
+              </div>
+              <p className="muted small">
+                Conecta com OAuth usando a camada social oficial do Discord. Não precisa do companion nem do Discord
+                aberto.
+              </p>
+              <div style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap", alignItems: "center" }}>
+                {!sdk?.authorized ? (
+                  <a className="btn btn-primary" href="/api/rpc/sdk/authorize">
+                    Conectar com Discord
+                  </a>
+                ) : (
+                  <button className="btn btn-primary" type="button" onClick={() => void publishSdk()} disabled={sdkBusy}>
+                    {sdkBusy ? "Publicando…" : "Publicar agora"}
+                  </button>
+                )}
+                {sdk?.authorized && !sdk?.ready ? (
+                  <span className="muted small">aguardando o serviço conectar…</span>
+                ) : null}
+              </div>
+              {sdkNote ? <p className="muted small" style={{ marginTop: 8 }}>{sdkNote}</p> : null}
+              {sdk && sdk.configured === false ? (
+                <p className="err small" style={{ marginTop: 8 }}>
+                  Serviço de presença não configurado no servidor (SDK_SERVICE_URL).
+                </p>
+              ) : null}
+            </section>
 
             <section className="card panel">
               <div className="panel-head panel-head-row">
