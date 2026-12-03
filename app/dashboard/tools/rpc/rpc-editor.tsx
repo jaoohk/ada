@@ -56,6 +56,7 @@ function defaultForm(appIdFromEnv: string): FormState {
     smallText: "",
     buttonLabel: "",
     buttonUrl: "",
+    startedAt: "",
   };
 }
 
@@ -74,6 +75,7 @@ function snapshot(f: FormState): string {
     f.smallText,
     f.buttonLabel,
     f.buttonUrl,
+    f.startedAt,
   ]);
 }
 
@@ -136,6 +138,13 @@ function Editor({
   const [form, setForm] = useState<FormState>({
     ...initial,
     applicationId: initial.applicationId || appIdFromEnv,
+    startedAt: initial.startedAt ?? "",
+  });
+  const [hoursAgo, setHoursAgo] = useState<number | string>(() => {
+    const parsed = initial.startedAt ? Date.parse(initial.startedAt) : NaN;
+    return Number.isFinite(parsed)
+      ? Math.max(0, Math.round(((Date.now() - parsed) / 3_600_000) * 10) / 10)
+      : 0;
   });
   const [savedSnapshot, setSavedSnapshot] = useState(() => snapshot(form));
   const [status, setStatus] = useState<Status>(null);
@@ -212,6 +221,7 @@ function Editor({
 
   function reset() {
     setForm(defaultForm(appIdFromEnv));
+    setHoursAgo(0);
     setStatus({ kind: "info", text: "Campos redefinidos para o padrão. Salve para aplicar." });
   }
 
@@ -380,6 +390,24 @@ function Editor({
                     value={form.gameName}
                     placeholder="Forza Horizon"
                     onChange={(event) => set("gameName", event.target.value)}
+                  />
+                </Field>
+                <Field id="rpc-hours" label="Presença iniciada há (horas)">
+                  <input
+                    id="rpc-hours"
+                    type="number"
+                    min={0}
+                    max={720}
+                    step={0.5}
+                    value={hoursAgo}
+                    onChange={(event) => {
+                      const raw = event.target.value;
+                      const value = Number(raw);
+                      setHoursAgo(raw);
+                      if (Number.isFinite(value) && value >= 0) {
+                        set("startedAt", new Date(Date.now() - value * 3_600_000).toISOString());
+                      }
+                    }}
                   />
                 </Field>
                 <div className="row">
@@ -633,6 +661,11 @@ npm run agent`}
                     </div>
                     <div className="presence-line">{form.details || "—"}</div>
                     <div className="presence-line">{form.state || "—"}</div>
+                    {Number(hoursAgo) > 0 ? (
+                      <div className="presence-line" style={{ marginTop: 6, fontSize: 12 }}>
+                        há {hoursAgo}h
+                      </div>
+                    ) : null}
                     {smallUrl ? (
                       <div className="presence-line" style={{ marginTop: 6, fontSize: 12 }}>
                         {form.smallText}

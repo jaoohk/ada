@@ -17,9 +17,11 @@ export function sdkServiceConfigured(): boolean {
 }
 
 export function activityFromPresence(presence: Presence): SdkActivity {
+  const rawStart = presence.startedAt || presence.updatedAt;
+  const startMs = rawStart ? Date.parse(rawStart) : NaN;
   const activity: SdkActivity = {
     name: presence.gameName || "Ada",
-    start: presence.updatedAt ? Math.floor(Date.parse(presence.updatedAt) / 1000) : Math.floor(Date.now() / 1000),
+    start: Math.floor((Number.isFinite(startMs) ? startMs : Date.now()) / 1000),
   };
   if (presence.details) activity.details = presence.details;
   if (presence.state) activity.state = presence.state;

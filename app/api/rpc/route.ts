@@ -62,6 +62,7 @@ export async function PUT(req: NextRequest) {
     smallText: text(body.smallText, 0, 128),
     buttonLabel: text(body.buttonLabel, 0, 32),
     buttonUrl,
+    startedAt: text(body.startedAt, 0, 40),
     updatedAt: new Date().toISOString(),
   };
 

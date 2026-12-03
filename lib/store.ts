@@ -29,6 +29,7 @@ export type Presence = {
   smallText: string;
   buttonLabel: string;
   buttonUrl: string;
+  startedAt: string;
   updatedAt: string;
 };
 
@@ -167,6 +168,7 @@ export function defaultPresence(): Presence {
     smallText: "",
     buttonLabel: "",
     buttonUrl: "",
+    startedAt: "",
     updatedAt: new Date().toISOString(),
   };
 }
