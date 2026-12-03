@@ -17,7 +17,7 @@ let cache: { at: number; games: CatalogGame[] } | null = null;
 function gameIcon(id: string, iconHash?: string | null, coverHash?: string | null): string {
   const hash = iconHash || coverHash;
   if (!id || !hash) return "";
-  return `https://cdn.discordapp.com/app-icons/${id}/${hash}.png?size=64`;
+  return `https://media.discordapp.net/app-icons/${id}/${hash}.png?size=64`;
 }
 
 async function catalogue(): Promise<CatalogGame[]> {

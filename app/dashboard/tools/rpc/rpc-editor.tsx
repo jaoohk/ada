@@ -373,7 +373,7 @@ function Editor({
               ...prev,
               applicationId: game.id,
               gameName: game.name,
-              largeImage: game.icon || prev.largeImage,
+              largeImage: game.icon ? game.icon.replace(/size=\d+/, "size=4096") : prev.largeImage,
               largeText: game.name,
             }));
             chooseTab("personalizar");

@@ -119,6 +119,7 @@ void applyPresenceLocked(const std::string& uid) {
   if (it == g_sessions.end() || !it->second.client || !it->second.ready) return;
 
   const auto& spec = it->second.activity;
+  std::cout << "[presence] " << spec.name << " | large=" << spec.largeImage << std::endl;
   discordpp::Activity activity;
   activity.SetType(discordpp::ActivityTypes::Playing);
   if (!spec.name.empty()) activity.SetName(spec.name);
@@ -264,7 +265,12 @@ int main() {
       return;
     }
     res.set_content(
-        json{{"connected", it->second.connected}, {"ready", it->second.ready}}.dump(), "application/json");
+        json{{"connected", it->second.connected},
+             {"ready", it->second.ready},
+             {"name", it->second.activity.name},
+             {"largeImage", it->second.activity.largeImage}}
+            .dump(),
+        "application/json");
   });
 
   server.Post("/presence", [](const httplib::Request& req, httplib::Response& res) {
