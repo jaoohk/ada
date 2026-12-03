@@ -93,7 +93,18 @@ export async function requireGuildAccess(guildId: string): Promise<GuildAccess> 
   }
 
   const guild = guilds.find((item) => item.id === guildId);
-  if (!guild) return { ok: false, status: 403, error: "sem permissão nesta guild" };
+  if (!guild) {
+    // segunda tentativa: cobre corrida de refresh do token entre requests
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    try {
+      const retry = await listManageableGuilds(session.uid);
+      const found = retry.find((item) => item.id === guildId);
+      if (found) return { ok: true, session, guild: found };
+    } catch {
+      /* mantém o 403 */
+    }
+    return { ok: false, status: 403, error: "sem permissão nesta guild" };
+  }
 
   return { ok: true, session, guild };
 }

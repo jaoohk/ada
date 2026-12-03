@@ -206,26 +206,38 @@ export async function userByAgentToken(token: string): Promise<string | null> {
   return (await kvGet<{ uid: string }>(`agent:${token}`))?.uid ?? null;
 }
 
+/** Renovação serializada: evita que dois requests usem o mesmo refresh_token e um invalide o outro. */
+let refreshInFlight: { userId: string; promise: Promise<string | null> } | null = null;
+
 /** Garante access token válido, renovando com refresh_token quando necessário. */
 export async function getValidAccessToken(userId: string): Promise<string | null> {
-  const { refreshToken } = await import("./discord");
   const user = await getUser(userId);
   if (!user) return null;
   if (user.tokenExpiresAt - 60_000 > Date.now()) return user.accessToken;
 
-  try {
-    const fresh = await refreshToken(user.refreshToken);
-    await upsertUser({
-      ...user,
-      accessToken: fresh.access_token,
-      refreshToken: fresh.refresh_token,
-      tokenExpiresAt: Date.now() + fresh.expires_in * 1000,
-      scope: fresh.scope,
-    });
-    return fresh.access_token;
-  } catch {
-    return null;
-  }
+  if (refreshInFlight?.userId === userId) return refreshInFlight.promise;
+
+  const promise = (async () => {
+    try {
+      const { refreshToken } = await import("./discord");
+      const fresh = await refreshToken(user.refreshToken);
+      await upsertUser({
+        ...user,
+        accessToken: fresh.access_token,
+        refreshToken: fresh.refresh_token,
+        tokenExpiresAt: Date.now() + fresh.expires_in * 1000,
+        scope: fresh.scope,
+      });
+      return fresh.access_token as string | null;
+    } catch {
+      return null;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+
+  refreshInFlight = { userId, promise };
+  return promise;
 }
 
 /** Usado por /api/health: valida que o banco responde sem vazar detalhes. */

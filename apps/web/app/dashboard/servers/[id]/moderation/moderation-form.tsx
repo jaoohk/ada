@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ResourcePicker, type PickerOption } from "@/components/resource-picker";
 
 type Punishment = "delete" | "warn" | "timeout" | "kick" | "ban";
 
@@ -48,8 +49,49 @@ const ACTION_LABEL: Record<Punishment, string> = {
 export function ModerationForm({ guildId }: { guildId: string }) {
   const [config, setConfig] = useState<Config | null>(null);
   const [logChannelId, setLogChannelId] = useState("");
+  const [channels, setChannels] = useState<PickerOption[]>([]);
+  const [roles, setRoles] = useState<PickerOption[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+
+    const load = async (attempt = 0): Promise<void> => {
+      try {
+        const res = await fetch(`/api/guilds/${guildId}/resources`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const body = await res.json();
+        if (!alive) return;
+        setChannels(
+          (body.channels ?? []).map((channel: { id: string; name: string; type: number }) => ({
+            id: channel.id,
+            name: `#${channel.name}`,
+            hint: channel.type === 4 ? "categoria" : channel.type === 5 ? "anúncios" : undefined,
+          })),
+        );
+        setRoles(
+          (body.roles ?? []).map((role: { id: string; name: string; color: number }) => ({
+            id: role.id,
+            name: role.name,
+            color: role.color,
+          })),
+        );
+      } catch {
+        if (!alive) return;
+        if (attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 700));
+          return load(attempt + 1);
+        }
+        setStatus("não consegui carregar canais/cargos do Discord — recarregue a página");
+      }
+    };
+
+    void load();
+    return () => {
+      alive = false;
+    };
+  }, [guildId]);
 
   useEffect(() => {
     fetch(`/api/guilds/${guildId}/moderation`, { cache: "no-store" })
@@ -276,22 +318,24 @@ export function ModerationForm({ guildId }: { guildId: string }) {
             </div>
 
             <div className="row">
-              <div className="field">
-                <label>Canal de logs (ID)</label>
-                <input
-                  value={logChannelId}
-                  placeholder="123456789012345678"
-                  onChange={(event) => setLogChannelId(event.target.value)}
-                />
-              </div>
-              <div className="field">
-                <label>Cargo de quarentena (ID)</label>
-                <input
-                  value={config.raid.quarantineRoleId ?? ""}
-                  placeholder="123456789012345678"
-                  onChange={(event) => set("raid", { quarantineRoleId: event.target.value || null })}
-                />
-              </div>
+              <ResourcePicker
+                label="Canal de logs"
+                value={logChannelId}
+                options={channels}
+                onChange={setLogChannelId}
+                placeholder="Escolher canal"
+                emptyLabel="Nenhum (sem logs)"
+                hint="Onde o bot manda os avisos de moderação."
+              />
+              <ResourcePicker
+                label="Cargo de quarentena"
+                value={config.raid.quarantineRoleId ?? ""}
+                options={roles}
+                onChange={(id) => set("raid", { quarantineRoleId: id || null })}
+                placeholder="Escolher cargo"
+                emptyLabel="Nenhum (remove cargos perigosos)"
+                hint="Aplicado ao executor quando o anti-raid dispara."
+              />
             </div>
           </section>
 
