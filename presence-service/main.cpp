@@ -50,6 +50,7 @@ struct Command {
   std::string uid;
   std::string token;
   ActivitySpec activity;
+  bool clear = false;
 };
 
 struct Session {
@@ -58,6 +59,7 @@ struct Session {
   ActivitySpec activity;
   bool ready = false;
   bool connected = false;
+  bool clear = false;
 };
 
 std::mutex g_commandsMutex;
@@ -119,6 +121,11 @@ void applyPresenceLocked(const std::string& uid) {
   if (it == g_sessions.end() || !it->second.client || !it->second.ready) return;
 
   const auto& spec = it->second.activity;
+  if (it->second.clear) {
+    it->second.client->ClearRichPresence();
+    std::cout << "[presence] clear" << std::endl;
+    return;
+  }
   std::cout << "[presence] " << spec.name << " | large=" << spec.largeImage << std::endl;
   discordpp::Activity activity;
   activity.SetType(discordpp::ActivityTypes::Playing);
@@ -196,6 +203,7 @@ void applyCommand(const Command& command) {
     session.client = client;
     session.token = command.token;
     session.activity = command.activity;
+    session.clear = command.clear;
     g_sessions[command.uid] = session;
     raw->UpdateToken(discordpp::AuthorizationTokenType::Bearer, command.token, [raw](discordpp::ClientResult result) {
       if (result.Successful()) {
@@ -208,6 +216,7 @@ void applyCommand(const Command& command) {
   }
 
   it->second.activity = command.activity;
+  it->second.clear = command.clear;
   applyPresenceLocked(command.uid);
 }
 
@@ -292,11 +301,13 @@ int main() {
       res.set_content(badRequest("uid e token sÃ£o obrigatÃ³rios").dump(), "application/json");
       return;
     }
+    const auto activityJson = body.contains("activity") ? body["activity"] : json(nullptr);
     Command command;
     command.type = Command::Type::Set;
     command.uid = uid;
     command.token = token;
-    command.activity = parseActivity(body.value("activity", json::object()));
+    command.clear = activityJson.is_null();
+    command.activity = command.clear ? ActivitySpec{} : parseActivity(activityJson);
     enqueue(std::move(command));
     res.set_content(json{{"ok", true}}.dump(), "application/json");
   });

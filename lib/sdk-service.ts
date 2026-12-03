@@ -44,7 +44,11 @@ export async function publishToService(uid: string, token: string, presence: Pre
       "content-type": "application/json",
       "x-service-key": process.env.SDK_SERVICE_KEY ?? "",
     },
-    body: JSON.stringify({ uid, token, activity: activityFromPresence(presence) }),
+    body: JSON.stringify({
+      uid,
+      token,
+      activity: presence.enabled ? activityFromPresence(presence) : null,
+    }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error((body as { error?: string }).error ?? `serviço HTTP ${res.status}`);

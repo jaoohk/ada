@@ -606,7 +606,11 @@ function Editor({
 
 
 
-            <section className="card panel">
+            <details className="card panel">
+              <summary style={{ cursor: "pointer", listStyle: "none" }}>
+                <span style={{ display: "block", fontWeight: 600, fontSize: 15 }}>Companion e token do agente</span>
+                <span className="muted small">Clique para ver o token usado por badges e fallback de presença.</span>
+              </summary>
               <div className="panel-head">
                 <h2>Token do agente</h2>
                 <p>
@@ -668,7 +672,7 @@ npm run agent`}
                 Copie o token completo no botão acima antes de rodar. Fora do dev, o RPC_BASE precisa apontar para o
                 site publicado.
               </p>
-            </section>
+            </details>
           </div>
 
           <aside className="col-side">
